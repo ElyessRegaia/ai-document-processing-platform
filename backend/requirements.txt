@@ -1,0 +1,37 @@
+# Backend API
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+pydantic-settings
+python-dotenv
+
+# Database PostgreSQL
+SQLAlchemy
+alembic
+psycopg2-binary
+pgvector
+
+# Auth / Security
+passlib[bcrypt]
+python-jose[cryptography]
+
+# OCR / Document processing
+opencv-python
+pillow
+pdf2image
+pytesseract
+easyocr
+PyMuPDF
+
+# Data / NLP / IA
+numpy
+pandas
+scikit-learn
+sentence-transformers
+rapidfuzz
+spacy
+
+# Utils
+requests
+aiofiles
