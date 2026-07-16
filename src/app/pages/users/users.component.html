@@ -1,0 +1,23 @@
+<h1>Utilisateurs</h1>
+<p class="subtitle">Gérez les comptes RH, direction et responsables.</p>
+
+<table class="data-table" *ngIf="!loading">
+  <thead>
+    <tr>
+      <th>Nom</th><th>Prénom</th><th>Email</th><th>Rôle</th><th>Statut</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let u of users">
+      <td>{{ u.nom }}</td>
+      <td>{{ u.prenom }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.role.libelle }}</td>
+      <td>
+        <span class="badge" [class.active]="u.statut === 'Actif'">{{ u.statut }}</span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p *ngIf="loading">Chargement...</p>
