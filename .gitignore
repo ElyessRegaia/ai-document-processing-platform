@@ -11,14 +11,48 @@ __pycache__/
 # Logs
 *.log
 
-# Fichiers système
-.DS_Store
-Thumbs.db
+# Stockage local
+storage/
+
+# Java / Maven
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# VS Code
+.vscode/
 
 # Node / Front
 node_modules/
 dist/
-build/
 
-# Stockage local
-storage/
+# Fichiers système
+.DS_Store
+Thumbs.db
