@@ -766,7 +766,7 @@ def extract_mise_a_pied_fields(text):
     )
 
     duree = search_pattern(
-        r"mise [aà] pied d['’]?(?:un|une)?\s*"
+        r"mise [aà] pied (?:d['’]?|de\s+)?\s*"
         r"([0-9]{1,2}|un|une|deux|trois)\s+jour",
         text
     )
@@ -1078,7 +1078,7 @@ def match_employee(extracted_fields, employees_df):
             }
 
     # 2. Matching fuzzy par nom/prénom.
-    if nom_prenom:
+    if nom_prenom and not matricule:
         query = str(nom_prenom).upper().strip()
 
         choices = (
