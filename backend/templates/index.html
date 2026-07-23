@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Document Intelligence RH</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+
+    <script
+        src="/static/js/app.js"
+        defer
+    ></script>
+</head>
+
+<body>
+    <main class="container">
+        <h1>Document Intelligence RH</h1>
+
+        <p class="subtitle">
+            Test local : extraction, classification,
+            champs métier et matching employé.
+        </p>
+
+        <section class="card">
+            <p class="information">
+                Le référentiel du personnel est déjà chargé
+                automatiquement par le système.
+            </p>
+
+            <form id="analyze-form">
+                <label for="documents">
+                    Documents RH (.docx)
+                </label>
+
+                <input
+                    id="documents"
+                    name="documents"
+                    type="file"
+                    accept=".docx"
+                    multiple
+                    required
+                >
+
+                <button
+                    id="submit-button"
+                    type="submit"
+                >
+                    Analyser
+                </button>
+            </form>
+
+            <div
+                id="message"
+                class="message"
+            ></div>
+        </section>
+
+        <section
+            id="output"
+            class="card"
+            style="display: none;"
+        ></section>
+    </main>
+</body>
+</html>

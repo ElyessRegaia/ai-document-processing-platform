@@ -1,0 +1,282 @@
+:root {
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    color: #17212b;
+    background: #f5f7fa;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f5f7fa;
+    color: #17212b;
+}
+
+.container {
+    width: min(1180px, 92%);
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+}
+
+h1 {
+    margin: 0 0 6px;
+    font-size: 36px;
+    line-height: 1.2;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+h3 {
+    margin-top: 24px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    margin-top: 0;
+    color: #5b6875;
+    font-size: 17px;
+}
+
+.card {
+    margin-top: 20px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #dce3ea;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(24, 39, 56, 0.06);
+}
+
+.information {
+    margin: 0 0 20px;
+    padding: 12px 14px;
+    background: #eef9f3;
+    color: #176b4d;
+    border-left: 4px solid #176b4d;
+    border-radius: 8px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+input[type="file"] {
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 12px;
+    background: #fbfcfd;
+    border: 1px dashed #9cabb9;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+button {
+    padding: 13px 20px;
+    background: #176b4d;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+button:hover {
+    background: #12563e;
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.message {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 9px;
+}
+
+.message.error {
+    display: block;
+    background: #fff1f1;
+    color: #9c2626;
+    border: 1px solid #f4caca;
+}
+
+.message.success {
+    display: block;
+    background: #eef9f3;
+    color: #176b4d;
+    border: 1px solid #cce8d9;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.metric {
+    padding: 14px;
+    background: #f8fafb;
+    border: 1px solid #e1e7ec;
+    border-radius: 10px;
+}
+
+.metric span {
+    display: block;
+    color: #5b6875;
+    font-size: 14px;
+}
+
+.metric strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 25px;
+}
+
+.result {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e9ed;
+}
+
+.result:first-of-type {
+    border-top: none;
+}
+
+.result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.result-header h2 {
+    margin: 0;
+    font-size: 22px;
+    word-break: break-word;
+}
+
+.badge {
+    display: inline-block;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.badge.ok {
+    background: #e6f6ed;
+    color: #176b4d;
+}
+
+.badge.pending {
+    background: #fff4d6;
+    color: #805c00;
+}
+
+.badge.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+table {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #e4e9ed;
+}
+
+th {
+    width: 34%;
+    color: #53606c;
+    background: #fafbfc;
+}
+
+td {
+    word-break: break-word;
+}
+
+details {
+    margin-top: 14px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+pre {
+    margin-top: 10px;
+    padding: 14px;
+    background: #f6f8fa;
+    border-radius: 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+}
+
+.empty-value {
+    color: #8a96a3;
+    font-style: italic;
+}
+
+@media (max-width: 900px) {
+    .metrics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .container {
+        width: 100%;
+        padding: 20px 14px 40px;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+
+    .metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .result-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    th,
+    td {
+        display: block;
+        width: 100%;
+    }
+
+    th {
+        border-bottom: none;
+    }
+}

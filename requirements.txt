@@ -35,3 +35,12 @@ spacy
 # Utils
 requests
 aiofiles
+
+# Interface graphique locale
+streamlit
+
+# DOCX et Excel
+python-docx
+openpyxl
+
+pytest
