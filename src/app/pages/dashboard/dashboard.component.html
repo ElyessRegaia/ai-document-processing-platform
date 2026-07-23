@@ -1,0 +1,113 @@
+<div class="hero">
+  <div class="hero-text">
+    <div class="hero-tag"><svg lucideSparkles [size]="13"></svg> L’assistant IA est en ligne</div>
+    <h1>Numérisez, classez et recherchez chaque document RH en quelques secondes.</h1>
+    <p>Votre copilote RH IA a traité <strong>0 documents</strong> aujourd’hui avec une précision OCR de <strong>0 %</strong>.</p>
+  </div>
+  <div class="hero-actions">
+    <button class="btn-white" (click)="goTo('/upload')"><svg lucideUpload [size]="15"></svg> Importer des documents</button>
+    <button class="btn-ghost" (click)="goTo('/chat')"><svg lucideSparkles [size]="15"></svg> Demander à l’IA</button>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card" *ngFor="let s of stats">
+    <div class="stat-top">
+      <span class="stat-label">{{ s.label }}</span>
+      <span class="stat-icon" [ngClass]="s.color">
+        <svg [lucideIcon]="s.icon" [size]="16"></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ s.value }}</div>
+    <div class="stat-delta" [class.negative]="!s.positive">
+      {{ s.positive ? '↗' : '↘' }} {{ s.delta }}
+    </div>
+  </div>
+</div>
+
+<div class="charts-row">
+  <div class="panel chart-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Imports et OCR — Cette semaine</h2>
+        <p class="panel-sub">Volume quotidien de traitement des documents</p>
+      </div>
+      <div class="range-toggle">
+        <button [class.active]="chartRange === 'week'" (click)="setChartRange('week')">Semaine</button>
+        <button [class.active]="chartRange === 'month'" (click)="setChartRange('month')">Mois</button>
+        <button [class.active]="chartRange === 'year'" (click)="setChartRange('year')">Année</button>
+      </div>
+    </div>
+    <div class="chart-placeholder"></div>
+  </div>
+
+  <div class="panel donut-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Documents par type</h2>
+        <p class="panel-sub">Répartition par catégorie</p>
+      </div>
+    </div>
+    <div class="chart-placeholder donut"></div>
+  </div>
+</div>
+
+<div class="content-row">
+  <div class="panel docs-panel">
+    <div class="panel-header">
+      <h2>Documents récemment importés</h2>
+      <a class="view-all" href="javascript:void(0)" (click)="goTo('/documents')">
+        Voir tout <svg lucideExternalLink [size]="13"></svg>
+      </a>
+    </div>
+    <div class="doc-list">
+      <div class="doc-row" *ngFor="let doc of recentDocuments">
+        <div class="doc-icon">
+          <svg lucideIcon="file-text" [size]="17"></svg>
+        </div>
+        <div class="doc-info">
+          <div class="doc-name">{{ doc.name }}</div>
+          <div class="doc-meta">{{ doc.person }} · {{ doc.size }} · {{ doc.version }}</div>
+        </div>
+        <span class="doc-status" [ngClass]="statusClass(doc.status)">{{ doc.status }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel activity-panel">
+    <div class="panel-header">
+      <h2>Activité récente</h2>
+    </div>
+    <div class="activity-list">
+      <div class="activity-row" *ngFor="let item of recentActivity">
+        <span class="activity-dot"></span>
+        <div class="activity-text">
+          <div>{{ item.text }}</div>
+          <div class="activity-time">{{ item.time }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel quick-actions-panel">
+  <div class="panel-header">
+    <h2><svg lucideZap [size]="15"></svg> Actions rapides</h2>
+  </div>
+  <div class="quick-actions-grid">
+    <div class="quick-action" *ngFor="let action of quickActions" (click)="goTo(action.route)">
+      <div class="quick-action-icon" [ngClass]="action.color">
+        <svg [lucideIcon]="action.icon" [size]="20"></svg>
+      </div>
+      <div class="quick-action-label">{{ action.label }}</div>
+      <svg lucideExternalLink [size]="13" class="quick-action-arrow"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="panel monthly-panel">
+  <div class="panel-header">
+    <h2>Documents traités ce mois</h2>
+  </div>
+  <div class="chart-placeholder tall"></div>
+</div>

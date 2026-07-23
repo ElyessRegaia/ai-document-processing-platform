@@ -1,0 +1,53 @@
+﻿<button
+  type="button"
+  class="mobile-toggle"
+  (click)="openMenu()"
+  aria-label="Ouvrir le menu"
+>
+  <svg lucideMenu [size]="20"></svg>
+</button>
+<div *ngIf="open" class="overlay" (click)="closeMenu()"></div>
+<aside class="sidebar" [class.open]="open">
+  <div class="brand-row">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg lucideSparkles [size]="18"></svg>
+      </div>
+      <div>
+        <div class="brand-name">ADWYA</div>
+        <div class="brand-sub">HR GED</div>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="close-btn"
+      (click)="closeMenu()"
+      aria-label="Fermer le menu"
+    >
+      <svg lucideX [size]="16"></svg>
+    </button>
+  </div>
+  <nav class="nav-scroll">
+    <div *ngFor="let section of navSections" class="nav-section">
+      <div class="section-label">{{ section.label }}</div>
+      <div class="section-items">
+
+        <a *ngFor="let item of section.items"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          (click)="closeMenu()"
+          class="nav-item"
+        >
+          <svg [lucideIcon]="item.icon" [size]="18" class="icon"></svg>
+          <span>{{ item.label }}</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+  <div class="logout-wrap">
+    <button type="button" class="logout-item" (click)="logout()">
+      <svg lucideLogOut [size]="18" class="icon"></svg>
+      <span>Déconnexion</span>
+    </button>
+  </div>
+</aside>
