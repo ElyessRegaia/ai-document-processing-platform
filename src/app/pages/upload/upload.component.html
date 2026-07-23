@@ -1,4 +1,161 @@
-<section class="page">
-  <h2>Importer</h2>
-  <p>Le contenu de la page d’importation apparaîtra ici.</p>
+<section class="upload-page">
+  <header class="page-header">
+    <div>
+      <h1>Importer des documents RH</h1>
+      <p>
+        Chargez un ou plusieurs fichiers DOCX pour lancer la classification,
+        l’extraction des champs et le rapprochement employé.
+      </p>
+    </div>
+  </header>
+
+  <div class="upload-card">
+    <label class="drop-zone" for="document-input">
+      <span class="drop-zone__icon">DOCX</span>
+      <strong>Sélectionner des documents</strong>
+      <span>Fichiers Word numériques uniquement</span>
+      <input
+        id="document-input"
+        type="file"
+        accept=".docx"
+        multiple
+        (change)="selectFiles($event)"
+      />
+    </label>
+
+    <div class="selected-files" *ngIf="selectedFiles().length > 0">
+      <h2>Documents sélectionnés</h2>
+
+      <div
+        class="file-row"
+        *ngFor="let file of selectedFiles(); let index = index"
+      >
+        <div>
+          <strong>{{ file.name }}</strong>
+          <span>{{ (file.size / 1024).toFixed(1) }} Ko</span>
+        </div>
+        <button
+          type="button"
+          class="remove-button"
+          (click)="removeFile(index)"
+          [disabled]="analyzing()"
+          [attr.aria-label]="'Retirer ' + file.name"
+        >
+          Retirer
+        </button>
+      </div>
+    </div>
+
+    <p class="error-message" *ngIf="errorMessage()">
+      {{ errorMessage() }}
+    </p>
+
+    <button
+      type="button"
+      class="analyze-button"
+      [disabled]="!canAnalyze()"
+      (click)="analyze()"
+    >
+      {{ analyzing() ? 'Analyse en cours…' : 'Analyser les documents' }}
+    </button>
+  </div>
+
+  <ng-container *ngIf="analysis() as response">
+    <section class="summary-grid">
+      <article>
+        <span>Traités</span>
+        <strong>{{ response.summary.processed }}</strong>
+      </article>
+      <article>
+        <span>Classifiés</span>
+        <strong>{{ response.summary.classified }}</strong>
+      </article>
+      <article>
+        <span>Employés retrouvés</span>
+        <strong>{{ response.summary.matched }}</strong>
+      </article>
+      <article>
+        <span>Auto-validés</span>
+        <strong>{{ response.summary.auto_validated }}</strong>
+      </article>
+    </section>
+
+    <section class="results">
+      <article
+        class="result-card"
+        *ngFor="let result of response.results"
+      >
+        <header class="result-card__header">
+          <div>
+            <h2>{{ result.file_name }}</h2>
+            <p>{{ result.classification.document_type }}</p>
+          </div>
+          <span
+            class="status"
+            [class.status--validated]="result.status === 'auto_validated'"
+            [class.status--pending]="result.status === 'pending_validation'"
+          >
+            {{
+              result.status === 'auto_validated'
+                ? 'Auto-validé'
+                : 'Validation RH requise'
+            }}
+          </span>
+        </header>
+
+        <div class="metrics">
+          <div>
+            <span>Classification</span>
+            <strong>
+              {{ formatPercent(result.classification.confidence) }}
+            </strong>
+          </div>
+          <div>
+            <span>Complétude</span>
+            <strong>
+              {{ formatPercent(result.extracted_fields.completeness_score) }}
+            </strong>
+          </div>
+          <div>
+            <span>Matching</span>
+            <strong>
+              {{
+                result.matching.matched
+                  ? result.matching.employee_name
+                  : 'Non trouvé'
+              }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="result-section">
+          <h3>Champs extraits</h3>
+          <div class="fields-grid">
+            <div
+              class="field"
+              *ngFor="
+                let entry of fieldEntries(result.extracted_fields.fields)
+              "
+            >
+              <span>{{ entry[0] }}</span>
+              <strong>{{ formatFieldValue(entry[1].value) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="missing-fields"
+          *ngIf="result.extracted_fields.missing_fields.length > 0"
+        >
+          <strong>Champs manquants :</strong>
+          {{ result.extracted_fields.missing_fields.join(', ') }}
+        </div>
+
+        <details>
+          <summary>Voir le texte extrait</summary>
+          <p class="text-preview">{{ result.text_preview }}</p>
+        </details>
+      </article>
+    </section>
+  </ng-container>
 </section>

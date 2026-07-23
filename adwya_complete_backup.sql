@@ -549,8 +549,6 @@ COPY public.types_document (id, code, libelle, description, duree_archivage_mois
 --
 
 COPY public.utilisateurs (id, nom, prenom, email, mot_de_passe, role_id, fonction, site, service, date_recrutement, solde_conge, dernier_maj_solde_conge, statut, matricule) FROM stdin;
-2	JABLOUN	Amenallah	admin@adwya.com	$2a$10$OkvitWtpQoWPRDHOs0hxqOYmeW1ni5q4VBInnVhhHqPqmC6QmNbfe	1	Super Administrateur	tunis	IT	2026-07-01	0.00	\N	Actif	EMP001
-4	mdiri	ala	alamdiri@adwya.com	$2a$10$BterDDN1kuC8O4EuYpaZTON4C9zuSmgWXAu6GdrT9.QLc2J1Vl3Re	2	RH	sousse	VENTE	2026-07-16	0.00	\N	Actif	EMP003
 \.
 
 
@@ -623,7 +621,7 @@ SELECT pg_catalog.setval('public.types_document_id_seq', 5, true);
 -- Name: utilisateurs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.utilisateurs_id_seq', 4, true);
+SELECT pg_catalog.setval('public.utilisateurs_id_seq', 1, false);
 
 
 --

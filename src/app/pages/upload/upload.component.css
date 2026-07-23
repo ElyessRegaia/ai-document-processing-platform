@@ -1,3 +1,275 @@
-.page {
+.upload-page {
+  display: grid;
+  gap: 1.5rem;
   padding: 1.5rem;
+}
+
+.page-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.65rem;
+}
+
+.page-header p {
+  max-width: 760px;
+  margin: 0;
+  color: #667085;
+  line-height: 1.55;
+}
+
+.upload-card,
+.result-card {
+  border: 1px solid #e4e7ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(16 24 40 / 5%);
+}
+
+.upload-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.drop-zone {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2.5rem 1rem;
+  border: 2px dashed #b9c2ff;
+  border-radius: 14px;
+  background: #f8f9ff;
+  color: #344054;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.drop-zone:hover {
+  border-color: #4f46e5;
+  background: #f3f3ff;
+}
+
+.drop-zone input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.drop-zone__icon {
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: #e7e8ff;
+  color: #4338ca;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.drop-zone span:last-of-type,
+.file-row span,
+.field span,
+.metrics span,
+.summary-grid span {
+  color: #667085;
+  font-size: 0.85rem;
+}
+
+.selected-files h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #eaecf0;
+}
+
+.file-row > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+button {
+  font: inherit;
+}
+
+.remove-button {
+  border: 0;
+  background: transparent;
+  color: #b42318;
+  cursor: pointer;
+}
+
+.analyze-button {
+  justify-self: start;
+  padding: 0.75rem 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.analyze-button:disabled,
+.remove-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.error-message {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.summary-grid article {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.summary-grid strong {
+  font-size: 1.6rem;
+}
+
+.results {
+  display: grid;
+  gap: 1rem;
+}
+
+.result-card {
+  padding: 1.25rem;
+}
+
+.result-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.result-card h2,
+.result-card p {
+  margin: 0;
+}
+
+.result-card__header p {
+  margin-top: 0.25rem;
+  color: #667085;
+}
+
+.status {
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status--validated {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.status--pending {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.metrics > div {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.result-section h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem;
+  border: 1px solid #eaecf0;
+  border-radius: 9px;
+}
+
+.missing-fields {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border-radius: 9px;
+  background: #fffaeb;
+  color: #93370d;
+}
+
+details {
+  margin-top: 1rem;
+  color: #344054;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.text-preview {
+  margin-top: 0.7rem;
+  padding: 0.85rem;
+  border-radius: 9px;
+  background: #f9fafb;
+  color: #475467;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 900px) {
+  .summary-grid,
+  .metrics,
+  .fields-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .summary-grid,
+  .metrics,
+  .fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result-card__header {
+    flex-direction: column;
+  }
 }

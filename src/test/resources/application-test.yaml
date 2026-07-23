@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:adwya;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+  flyway:
+    enabled: false
+
+adwya:
+  cors:
+    allowed-origins: http://localhost:4200
+
+  services:
+    ai:
+      base-url: http://127.0.0.1:8000
+      connect-timeout: 1s
+      read-timeout: 5s
+
+  security:
+    jwt:
+      secret: TestJwtSecretKeyWithAtLeast32Characters123
+      expiration: 3600000
+
+  bootstrap:
+    admin:
+      enabled: false
+      email:
+      password:
+      nom: Test
+      prenom: Admin

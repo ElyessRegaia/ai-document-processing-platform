@@ -1,0 +1,74 @@
+package com.adwya.adwya_backend.service.impl;
+
+import com.adwya.adwya_backend.exception.AiServiceException;
+import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.JsonNode;
+
+import java.io.IOException;
+import java.util.List;
+
+@Service
+public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
+
+    private final RestClient aiServiceRestClient;
+
+    public DocumentAnalysisServiceImpl(
+            @Qualifier("aiServiceRestClient") RestClient aiServiceRestClient) {
+        this.aiServiceRestClient = aiServiceRestClient;
+    }
+
+    @Override
+    public JsonNode analyze(List<MultipartFile> documents) {
+        MultipartBodyBuilder multipartBody = new MultipartBodyBuilder();
+
+        try {
+            for (MultipartFile document : documents) {
+                multipartBody
+                        .part("documents", asResource(document))
+                        .contentType(MediaType.parseMediaType(
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        ));
+            }
+
+            return aiServiceRestClient
+                    .post()
+                    .uri("/api/analyze")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(multipartBody.build())
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (IOException error) {
+            throw new AiServiceException(
+                    "Impossible de lire le document envoyé",
+                    error
+            );
+        } catch (RestClientException error) {
+            throw new AiServiceException(
+                    "Le service IA documentaire est indisponible ou a rejeté la requête",
+                    error
+            );
+        }
+    }
+
+    private ByteArrayResource asResource(MultipartFile document)
+            throws IOException {
+        String originalFilename = document.getOriginalFilename();
+
+        return new ByteArrayResource(document.getBytes()) {
+            @Override
+            public String getFilename() {
+                return originalFilename != null
+                        ? originalFilename
+                        : "document.docx";
+            }
+        };
+    }
+}

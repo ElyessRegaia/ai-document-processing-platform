@@ -1,44 +1,115 @@
 # AI Document Processing Platform — ADWYA
 
-Plateforme interne de Document Intelligence destinée à la numérisation et au traitement intelligent des dossiers administratifs RH d’ADWYA.
+Plateforme interne de Document Intelligence RH composée de trois applications :
 
-## Objectifs
+```text
+Angular :4200
+    → Spring Boot :8082
+        → FastAPI IA :8000
+        → PostgreSQL :5432
+```
 
-La plateforme permet notamment de :
+La V1 analyse les documents DOCX numériques. L’OCR, la recherche sémantique
+et le RAG ne sont pas encore actifs.
 
-- charger des documents administratifs RH ;
-- extraire et nettoyer leur contenu ;
-- classifier automatiquement leur type selon le contenu ;
-- extraire les champs métier importants ;
-- associer le document au bon employé ;
-- signaler les documents incomplets ou incertains ;
-- préparer la validation RH et l’archivage numérique.
+## Prérequis locaux
 
-## Composants du projet
+- Python 3.11 ;
+- Java 17 ;
+- PostgreSQL ;
+- Node.js et npm.
 
-Le projet regroupe plusieurs composants :
+## 1. PostgreSQL et configuration locale
 
-- **Pipeline IA documentaire** : extraction, classification, extraction des champs et matching employé ;
-- **Backend** : API et services métier ;
-- **Frontend** : interface utilisateur Angular ;
-- **Base de données** : stockage des employés, documents et résultats d’analyse ;
-- **Stockage documentaire** : conservation des fichiers numériques.
+Crée une base PostgreSQL nommée `Adwya`, puis copie le modèle de variables :
 
-## Pipeline documentaire V1
+```cmd
+copy scripts\set-local-env.example.cmd scripts\set-local-env.cmd
+```
 
-La première version repose sur :
+Modifie uniquement `scripts\set-local-env.cmd`. Ce fichier est ignoré par Git.
+Renseigne au minimum :
 
-- `python-docx` pour lire les documents Word numériques ;
-- des règles métier et des mots-clés pondérés pour la classification ;
-- des expressions régulières pour extraire les champs ;
-- RapidFuzz pour le matching par nom et prénom ;
-- le matricule normalisé sur quatre chiffres pour le matching exact.
+- `DB_PASSWORD` ;
+- `JWT_SECRET`, avec une valeur aléatoire d’au moins 32 caractères.
 
-L’OCR, la recherche sémantique et le RAG seront ajoutés dans des phases ultérieures.
+Pour une base vide, active temporairement le premier compte local :
 
-## Lancer les tests Python
+```cmd
+set "BOOTSTRAP_ADMIN_ENABLED=true"
+set "BOOTSTRAP_ADMIN_EMAIL=adresse-du-compte-local"
+set "BOOTSTRAP_ADMIN_PASSWORD=mot-de-passe-local"
+```
 
-Depuis la racine du projet :
+Ne place aucun secret réel dans `application.yaml` ou dans Git. Flyway crée le
+schéma et les rôles au premier démarrage. Le bootstrap ne recrée pas un compte
+dont l’adresse existe déjà.
 
-```bash
+## 2. Dépendances Python
+
+```cmd
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
 python -m pytest -v
+```
+
+Le référentiel doit rester disponible localement dans :
+
+```text
+storage\referentiels\personnel.xlsx
+```
+
+## 3. Dépendances Angular
+
+```cmd
+npm install
+npm run build
+```
+
+## 4. Tests Spring Boot
+
+Vérifie que Java 17 est actif :
+
+```cmd
+java -version
+mvnw.cmd test
+```
+
+Les tests utilisent une base H2 en mémoire et n’ont pas besoin du mot de passe
+PostgreSQL local.
+
+## 5. Lancement des trois applications
+
+Après la configuration initiale :
+
+```cmd
+scripts\start-all.cmd
+```
+
+Ou dans trois fenêtres CMD séparées :
+
+```cmd
+scripts\start-ai.cmd
+scripts\start-backend.cmd
+scripts\start-frontend.cmd
+```
+
+Accès locaux :
+
+- Angular : `http://localhost:4200`
+- Spring Boot : `http://localhost:8082`
+- FastAPI technique : `http://127.0.0.1:8000`
+- documentation FastAPI : `http://127.0.0.1:8000/docs`
+
+## Flux d’analyse
+
+1. L’utilisateur connecté ouvre `/upload` dans Angular.
+2. Angular envoie les DOCX à `POST /api/documents/analyze` sur Spring.
+3. Spring vérifie le JWT et les rôles `SUPER_ADMIN` ou `RH`.
+4. Spring transmet les documents à `POST /api/analyze` sur FastAPI.
+5. FastAPI exécute la pipeline et renvoie les résultats.
+6. Angular affiche classification, complétude, matching et champs extraits.
+
+Le stockage permanent des documents et des analyses sera ajouté dans une étape
+ultérieure.
