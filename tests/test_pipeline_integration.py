@@ -36,7 +36,7 @@ def test_pipeline_classifies_misnamed_attestation_by_content(
     assert result["classification"]["document_type"] == "attestation_travail"
     assert result["matching"]["matched"] is True
     assert result["matching"]["method"] == "matricule"
-    assert result["status"] == "auto_validated"
+    assert result["status"] == "pending_validation"
 
 
 def test_pipeline_classifies_misnamed_mise_a_pied_by_content(
@@ -50,7 +50,7 @@ def test_pipeline_classifies_misnamed_mise_a_pied_by_content(
     assert result["classification"]["document_type"] == "mise_a_pied"
     assert result["matching"]["matched"] is True
     assert result["matching"]["method"] == "matricule"
-    assert result["status"] == "auto_validated"
+    assert result["status"] == "pending_validation"
 
 
 def test_pipeline_marks_incomplete_document_pending_validation(

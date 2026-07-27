@@ -52,3 +52,9 @@ adwya:
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
       nom: ${BOOTSTRAP_ADMIN_NOM:Administrateur}
       prenom: ${BOOTSTRAP_ADMIN_PRENOM:Local}
+
+  personnel:
+    sync-on-startup: ${PERSONNEL_SYNC_ON_STARTUP:true}
+
+  storage:
+    root: ${ADWYA_STORAGE_ROOT:storage}

@@ -3,6 +3,8 @@ const documentsInput = document.getElementById("documents");
 const submitButton = document.getElementById("submit-button");
 const message = document.getElementById("message");
 const output = document.getElementById("output");
+let currentResults = [];
+let currentSummary = {};
 
 
 form.addEventListener("submit", async (event) => {
@@ -97,6 +99,8 @@ function resetInterface() {
 
     output.innerHTML = "";
     output.style.display = "none";
+    currentResults = [];
+    currentSummary = {};
 }
 
 
@@ -115,10 +119,14 @@ function showSuccess(successText) {
 
 
 function renderSummary(summary = {}) {
+    currentSummary = { ...summary };
+
     const processed = summary.processed ?? 0;
     const classified = summary.classified ?? 0;
     const matched = summary.matched ?? 0;
-    const autoValidated = summary.auto_validated ?? 0;
+    const pendingValidation = summary.pending_validation ?? 0;
+    const approved = summary.approved ?? 0;
+    const rejected = summary.rejected ?? 0;
 
     output.innerHTML = `
         <h2>Résultats</h2>
@@ -130,7 +138,7 @@ function renderSummary(summary = {}) {
             </div>
 
             <div class="metric">
-                <span>Documents classifiés</span>
+                <span>Propositions IA</span>
                 <strong>${escapeHtml(classified)}</strong>
             </div>
 
@@ -140,8 +148,18 @@ function renderSummary(summary = {}) {
             </div>
 
             <div class="metric">
-                <span>Validés automatiquement</span>
-                <strong>${escapeHtml(autoValidated)}</strong>
+                <span>En attente de validation RH</span>
+                <strong>${escapeHtml(pendingValidation)}</strong>
+            </div>
+
+            <div class="metric">
+                <span>Approuvés</span>
+                <strong>${escapeHtml(approved)}</strong>
+            </div>
+
+            <div class="metric">
+                <span>Refusés</span>
+                <strong>${escapeHtml(rejected)}</strong>
             </div>
         </div>
 
@@ -151,6 +169,8 @@ function renderSummary(summary = {}) {
 
 
 function renderResults(results = []) {
+    currentResults = results;
+
     const resultsContainer =
         document.getElementById("results-container");
 
@@ -168,13 +188,13 @@ function renderResults(results = []) {
         return;
     }
 
-    resultsContainer.innerHTML = results
-        .map(renderResult)
+    resultsContainer.innerHTML = currentResults
+        .map((item, index) => renderResult(item, index))
         .join("");
 }
 
 
-function renderResult(item = {}) {
+function renderResult(item = {}, resultIndex = 0) {
     const classification = item.classification || {};
     const extraction = item.extracted_fields || {};
     const matching = item.matching || {};
@@ -196,7 +216,7 @@ function renderResult(item = {}) {
 
             <div class="metrics">
                 <div class="metric">
-                    <span>Type détecté</span>
+                    <span>Type proposé par l'IA</span>
                     <strong>
                         ${escapeHtml(
                             classification.document_type
@@ -299,8 +319,71 @@ function renderResult(item = {}) {
                     )
                 }</pre>
             </details>
+
+            ${
+                item.status === "pending_validation"
+                    ? `
+                        <div class="review-actions">
+                            <p>
+                                Vérifiez la proposition avant de prendre
+                                votre décision finale.
+                            </p>
+                            <div>
+                                <button
+                                    class="review-button reject"
+                                    type="button"
+                                    onclick="reviewResult(
+                                        ${resultIndex},
+                                        'rejected'
+                                    )"
+                                >
+                                    Refuser
+                                </button>
+                                <button
+                                    class="review-button approve"
+                                    type="button"
+                                    onclick="reviewResult(
+                                        ${resultIndex},
+                                        'approved'
+                                    )"
+                                >
+                                    Approuver
+                                </button>
+                            </div>
+                        </div>
+                    `
+                    : ""
+            }
         </article>
     `;
+}
+
+
+function reviewResult(resultIndex, decision) {
+    const result = currentResults[resultIndex];
+
+    if (
+        !result
+        || result.status !== "pending_validation"
+        || !["approved", "rejected"].includes(decision)
+    ) {
+        return;
+    }
+
+    result.status = decision;
+    currentSummary.pending_validation = Math.max(
+        0,
+        (currentSummary.pending_validation ?? 0) - 1
+    );
+    currentSummary.approved =
+        (currentSummary.approved ?? 0)
+        + (decision === "approved" ? 1 : 0);
+    currentSummary.rejected =
+        (currentSummary.rejected ?? 0)
+        + (decision === "rejected" ? 1 : 0);
+
+    renderSummary(currentSummary);
+    renderResults(currentResults);
 }
 
 
@@ -394,23 +477,23 @@ function formatFieldName(fieldName) {
 
 
 function getStatusInfo(status) {
-    if (status === "auto_validated") {
+    if (status === "approved") {
         return {
-            label: "Validé automatiquement",
+            label: "Approuvé",
             className: "ok",
         };
     }
 
     if (status === "pending_validation") {
         return {
-            label: "Validation RH requise",
+            label: "En attente de validation RH",
             className: "pending",
         };
     }
 
-    if (status === "error") {
+    if (status === "rejected") {
         return {
-            label: "Erreur",
+            label: "Refusé",
             className: "error",
         };
     }

@@ -1,0 +1,179 @@
+<div class="modal-backdrop">
+  <div class="modal-panel">
+    <h2>{{ isEdit ? 'Modifier employé' : 'Nouvel employé' }}</h2>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="row">
+        <div class="field">
+          <label for="employee-nom">Nom</label>
+          <input
+            id="employee-nom"
+            type="text"
+            formControlName="nom"
+            [class.invalid]="hasError('nom')"
+          />
+          <span class="field-error" *ngIf="hasError('nom')">
+            {{ fieldError('nom', 'Le nom') }}
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="employee-prenom">Prénom</label>
+          <input
+            id="employee-prenom"
+            type="text"
+            formControlName="prenom"
+            [class.invalid]="hasError('prenom')"
+          />
+          <span class="field-error" *ngIf="hasError('prenom')">
+            {{ fieldError('prenom', 'Le prénom') }}
+          </span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="employee-matricule">Matricule</label>
+          <input
+            id="employee-matricule"
+            type="text"
+            formControlName="matricule"
+            [class.invalid]="hasError('matricule')"
+          />
+          <span class="field-error" *ngIf="hasError('matricule')">
+            {{ fieldError('matricule', 'Le matricule') }}
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="employee-email">Email</label>
+          <input
+            id="employee-email"
+            type="email"
+            formControlName="email"
+            [class.invalid]="hasError('email')"
+          />
+          <span class="field-error" *ngIf="hasError('email')">
+            {{ fieldError('email', 'L’email') }}
+          </span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="employee-fonction">Fonction</label>
+          <input
+            id="employee-fonction"
+            type="text"
+            formControlName="fonction"
+          />
+        </div>
+
+        <div class="field">
+          <label for="employee-signataire">Matricule signataire</label>
+          <input
+            id="employee-signataire"
+            type="text"
+            formControlName="signataire"
+          />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="employee-site">Site</label>
+          <input id="employee-site" type="text" formControlName="site" />
+        </div>
+
+        <div class="field">
+          <label for="employee-service">Service</label>
+          <input
+            id="employee-service"
+            type="text"
+            formControlName="service"
+          />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="employee-date">Date de recrutement</label>
+          <input
+            id="employee-date"
+            type="date"
+            formControlName="dateRecrutement"
+          />
+        </div>
+
+        <div class="field">
+          <label for="employee-solde">Solde congé (jours)</label>
+          <input
+            id="employee-solde"
+            type="number"
+            min="0"
+            step="0.5"
+            formControlName="soldeConge"
+            [class.invalid]="hasError('soldeConge')"
+          />
+          <span class="field-error" *ngIf="hasError('soldeConge')">
+            {{ fieldError('soldeConge', 'Le solde congé') }}
+          </span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="employee-etat">État</label>
+          <select id="employee-etat" formControlName="etat">
+            <option value="Interne">Interne</option>
+            <option value="Inactif">Inactif</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="employee-statut">Statut</label>
+          <select id="employee-statut" formControlName="statut">
+            <option value="Actif">Actif</option>
+            <option value="Inactif">Inactif</option>
+            <option value="Conge">Congé</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="employee-societe">Société</label>
+        <input
+          id="employee-societe"
+          type="text"
+          formControlName="societe"
+        />
+      </div>
+
+      <div *ngIf="errorMessage" class="error-banner">
+        {{ errorMessage }}
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="cancel()"
+          [disabled]="submitting"
+        >
+          Annuler
+        </button>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="submitting"
+        >
+          {{
+            submitting
+              ? 'Enregistrement...'
+              : (isEdit ? 'Enregistrer' : 'Créer')
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

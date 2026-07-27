@@ -3,8 +3,8 @@
     <div>
       <h1>Importer des documents RH</h1>
       <p>
-        Chargez un ou plusieurs fichiers DOCX pour lancer la classification,
-        l’extraction des champs et le rapprochement employé.
+        L’IA propose une classification, extrait les champs et rapproche
+        l’employé. La décision finale reste toujours manuelle.
       </p>
     </div>
   </header>
@@ -67,7 +67,7 @@
         <strong>{{ response.summary.processed }}</strong>
       </article>
       <article>
-        <span>Classifiés</span>
+        <span>Propositions IA</span>
         <strong>{{ response.summary.classified }}</strong>
       </article>
       <article>
@@ -75,37 +75,45 @@
         <strong>{{ response.summary.matched }}</strong>
       </article>
       <article>
-        <span>Auto-validés</span>
-        <strong>{{ response.summary.auto_validated }}</strong>
+        <span>En attente</span>
+        <strong>{{ response.summary.pending_validation }}</strong>
+      </article>
+      <article>
+        <span>Approuvés</span>
+        <strong>{{ response.summary.approved }}</strong>
+      </article>
+      <article>
+        <span>Refusés</span>
+        <strong>{{ response.summary.rejected }}</strong>
       </article>
     </section>
 
     <section class="results">
       <article
         class="result-card"
-        *ngFor="let result of response.results"
+        *ngFor="let result of response.results; let resultIndex = index"
       >
         <header class="result-card__header">
           <div>
             <h2>{{ result.file_name }}</h2>
-            <p>{{ result.classification.document_type }}</p>
+            <p>
+              Type proposé :
+              {{ result.classification.document_type }}
+            </p>
           </div>
           <span
             class="status"
-            [class.status--validated]="result.status === 'auto_validated'"
+            [class.status--approved]="result.status === 'approved'"
+            [class.status--rejected]="result.status === 'rejected'"
             [class.status--pending]="result.status === 'pending_validation'"
           >
-            {{
-              result.status === 'auto_validated'
-                ? 'Auto-validé'
-                : 'Validation RH requise'
-            }}
+            {{ statusLabel(result.status) }}
           </span>
         </header>
 
         <div class="metrics">
           <div>
-            <span>Classification</span>
+            <span>Confiance de la proposition</span>
             <strong>
               {{ formatPercent(result.classification.confidence) }}
             </strong>
@@ -155,6 +163,35 @@
           <summary>Voir le texte extrait</summary>
           <p class="text-preview">{{ result.text_preview }}</p>
         </details>
+
+        <div
+          class="review-actions"
+          *ngIf="result.status === 'pending_validation'"
+        >
+          <p>
+            Vérifiez le type proposé, l’employé rapproché et les champs
+            extraits avant de prendre votre décision.
+          </p>
+          <div>
+            <button
+              type="button"
+              class="reject-button"
+              (click)="review(resultIndex, 'rejected')"
+            >
+              Refuser
+            </button>
+            <button
+              type="button"
+              class="approve-button"
+              (click)="review(resultIndex, 'approved')"
+            >
+              Approuver
+            </button>
+          </div>
+        </div>
+        <p class="persistence-warning" *ngIf="result.persisted === false">
+          {{ result.persistence_message }}
+        </p>
       </article>
     </section>
   </ng-container>

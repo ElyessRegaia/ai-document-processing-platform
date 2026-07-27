@@ -182,9 +182,14 @@ button {
   white-space: nowrap;
 }
 
-.status--validated {
+.status--approved {
   background: #ecfdf3;
   color: #027a48;
+}
+
+.status--rejected {
+  background: #fef3f2;
+  color: #b42318;
 }
 
 .status--pending {
@@ -254,6 +259,57 @@ summary {
   white-space: pre-wrap;
 }
 
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #fedf89;
+  border-radius: 10px;
+  background: #fffcf5;
+}
+
+.review-actions p {
+  max-width: 680px;
+  color: #7a2e0e;
+  line-height: 1.45;
+}
+
+.review-actions > div {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.persistence-warning {
+  margin-top: 1rem !important;
+  padding: 0.75rem;
+  border-radius: 9px;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.approve-button,
+.reject-button {
+  padding: 0.65rem 1rem;
+  border-radius: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.approve-button {
+  border: 1px solid #039855;
+  background: #039855;
+  color: #fff;
+}
+
+.reject-button {
+  border: 1px solid #d92d20;
+  background: #fff;
+  color: #b42318;
+}
+
 @media (max-width: 900px) {
   .summary-grid,
   .metrics,
@@ -271,5 +327,14 @@ summary {
 
   .result-card__header {
     flex-direction: column;
+  }
+
+  .review-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .review-actions > div {
+    justify-content: flex-end;
   }
 }

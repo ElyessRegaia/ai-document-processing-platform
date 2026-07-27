@@ -19,14 +19,36 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler({EmailAlreadyExistsException.class, MatriculeAlreadyExistsException.class})
+    @ExceptionHandler({
+            EmailAlreadyExistsException.class,
+            MatriculeAlreadyExistsException.class,
+            EmployeMatriculeExistsException.class
+    })
     public ResponseEntity<Map<String, Object>> handleConflict(RuntimeException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    @ExceptionHandler({UtilisateurNotFoundException.class, RoleNotFoundException.class})
+    @ExceptionHandler({
+            UtilisateurNotFoundException.class,
+            RoleNotFoundException.class,
+            EmployeNotFoundException.class,
+            DossierNotFoundException.class,
+            DocumentNotFoundException.class
+    })
     public ResponseEntity<Map<String, Object>> handleNotFound(RuntimeException ex) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidDocumentException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidDocument(
+            InvalidDocumentException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(DocumentStorageException.class)
+    public ResponseEntity<Map<String, Object>> handleStorage(
+            DocumentStorageException ex) {
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
     }
 
     @ExceptionHandler(AiServiceException.class)

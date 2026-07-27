@@ -8,4 +8,6 @@ import java.util.List;
 public interface DocumentAnalysisService {
 
     JsonNode analyze(List<MultipartFile> documents);
+
+    JsonNode analyze(String filename, byte[] content);
 }

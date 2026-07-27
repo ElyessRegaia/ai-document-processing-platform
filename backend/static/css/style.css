@@ -197,6 +197,47 @@ button:disabled {
     color: #991b1b;
 }
 
+.review-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid #f4cf75;
+    border-radius: 10px;
+    background: #fffbeb;
+}
+
+.review-actions p {
+    margin: 0;
+    color: #7c4a03;
+}
+
+.review-actions > div {
+    display: flex;
+    gap: 10px;
+}
+
+.review-button {
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.review-button.approve {
+    border: 1px solid #16835e;
+    background: #16835e;
+    color: #fff;
+}
+
+.review-button.reject {
+    border: 1px solid #b42318;
+    background: #fff;
+    color: #b42318;
+}
+
 table {
     width: 100%;
     margin-top: 12px;
@@ -268,6 +309,11 @@ pre {
     .result-header {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .review-actions {
+        align-items: stretch;
+        flex-direction: column;
     }
 
     th,

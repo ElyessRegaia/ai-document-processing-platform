@@ -2,6 +2,7 @@ import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import pandas as pd
 from fastapi import (
     FastAPI,
     File,
@@ -14,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ai_pipeline.pipeline import (
     load_employees,
+    normalize_matricule,
     process_document_with_matching,
 )
 # Racine du projet STAGE
@@ -89,6 +91,66 @@ def test_interface():
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "document-intelligence-rh"}
+
+
+@app.get("/api/employees")
+def list_employees(request: Request) -> dict:
+    """Expose le référentiel Excel normalisé pour la synchronisation Spring."""
+
+    employees_df = request.app.state.employees_df
+
+    def optional_text(value) -> str | None:
+        if value is None or pd.isna(value):
+            return None
+        text = str(value).strip()
+        return text or None
+
+    def iso_date(value, include_time: bool = False) -> str | None:
+        if value is None or pd.isna(value):
+            return None
+
+        parsed = pd.to_datetime(value, errors="coerce", dayfirst=True)
+        if pd.isna(parsed):
+            return None
+
+        converted = parsed.to_pydatetime()
+        if include_time:
+            return converted.isoformat()
+        return converted.date().isoformat()
+
+    employees = []
+
+    for employee in employees_df.to_dict(orient="records"):
+        balance = employee.get("solde_conge")
+
+        employees.append({
+            "matricule": normalize_matricule(employee.get("matricule")),
+            "nom": optional_text(employee.get("nom")),
+            "prenom": optional_text(employee.get("prenom")),
+            "fonction": optional_text(employee.get("fonction")),
+            "site": optional_text(employee.get("site")),
+            "service": optional_text(employee.get("service")),
+            "dateRecrutement": iso_date(employee.get("date_recrutement")),
+            "signataire": normalize_matricule(employee.get("signataire")),
+            "email": optional_text(employee.get("email")),
+            "soldeConge": (
+                float(balance)
+                if balance is not None and not pd.isna(balance)
+                else None
+            ),
+            "dernierMajSoldeConge": iso_date(
+                employee.get("dernier_maj_solde_conge"),
+                include_time=True,
+            ),
+            "etat": optional_text(employee.get("etat")),
+            "statut": optional_text(employee.get("statut")),
+            "societe": optional_text(employee.get("societe")),
+        })
+
+    return {
+        "count": len(employees),
+        "employees": employees,
+    }
 
 
 @app.post("/api/analyze")
@@ -179,11 +241,9 @@ async def analyze_documents(
                 for item in results
             ),
 
-            "auto_validated": sum(
-                item["status"]
-                == "auto_validated"
-                for item in results
-            ),
+            "pending_validation": len(results),
+            "approved": 0,
+            "rejected": 0,
         }
 
         return {

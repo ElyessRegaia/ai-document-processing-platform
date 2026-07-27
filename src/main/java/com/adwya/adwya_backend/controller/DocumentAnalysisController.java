@@ -1,6 +1,7 @@
 package com.adwya.adwya_backend.controller;
 
-import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import com.adwya.adwya_backend.service.DossierService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
@@ -22,7 +24,7 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 @RequiredArgsConstructor
 public class DocumentAnalysisController {
 
-    private final DocumentAnalysisService documentAnalysisService;
+    private final DossierService dossierService;
 
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
     @PostMapping(
@@ -30,9 +32,15 @@ public class DocumentAnalysisController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public ResponseEntity<JsonNode> analyze(
-            @RequestPart("documents") List<MultipartFile> documents) {
+            @RequestPart("documents") List<MultipartFile> documents,
+            Authentication authentication,
+            HttpServletRequest request) {
         validateDocuments(documents);
-        return ResponseEntity.ok(documentAnalysisService.analyze(documents));
+        return ResponseEntity.ok(dossierService.smartImport(
+                documents,
+                authentication.getName(),
+                request.getRemoteAddr()
+        ));
     }
 
     private void validateDocuments(List<MultipartFile> documents) {

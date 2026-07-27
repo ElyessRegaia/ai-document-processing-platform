@@ -85,7 +85,7 @@ export class DashboardComponent implements OnInit {
     { label: 'Importer un document', icon: 'upload', color: 'blue', route: '/upload', roles: ['SUPER_ADMIN', 'RH'] },
     { label: 'Lancer l’OCR', icon: 'scan-line', color: 'purple', route: '/ocr', roles: ['SUPER_ADMIN', 'RH'] },
     { label: 'Demander à l’assistant IA', icon: 'sparkles', color: 'green', route: '/chat', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-    { label: 'Ajouter un employé', icon: 'users', color: 'orange', route: '/employees', roles: ['SUPER_ADMIN'] }
+    { label: 'Ajouter un utilisateur', icon: 'users', color: 'orange', route: '/users', roles: ['SUPER_ADMIN'] }
   ];
 
   quickActions: QuickAction[] = [];

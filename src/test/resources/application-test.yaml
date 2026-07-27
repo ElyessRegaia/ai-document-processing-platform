@@ -34,3 +34,6 @@ adwya:
       password:
       nom: Test
       prenom: Admin
+
+  personnel:
+    sync-on-startup: false

@@ -58,6 +58,38 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
         }
     }
 
+    @Override
+    public JsonNode analyze(String filename, byte[] content) {
+        MultipartBodyBuilder multipartBody = new MultipartBodyBuilder();
+        ByteArrayResource resource = new ByteArrayResource(content) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
+
+        multipartBody
+                .part("documents", resource)
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ));
+
+        try {
+            return aiServiceRestClient
+                    .post()
+                    .uri("/api/analyze")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(multipartBody.build())
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (RestClientException error) {
+            throw new AiServiceException(
+                    "Le service IA documentaire est indisponible ou a rejeté la requête",
+                    error
+            );
+        }
+    }
+
     private ByteArrayResource asResource(MultipartFile document)
             throws IOException {
         String originalFilename = document.getOriginalFilename();

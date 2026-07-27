@@ -10,7 +10,7 @@ import {
   LucideFolderOpen, LucideGraduationCap, LucideFileText, LucideUpload, LucideScanLine,
   LucideSearch, LucideMessageSquare, LucideBell, LucideScrollText, LucideSettings,
   LucideCircleHelp, LucideCircleCheckBig, LucideClock, LucideTriangleAlert, LucideTimer,
-  LucideUserCheck, LucideSparkles, LucideExternalLink, LucideZap
+  LucideUserCheck, LucideUserCog, LucideSparkles, LucideExternalLink, LucideZap
 } from '@lucide/angular';
 
 export const appConfig: ApplicationConfig = {
@@ -23,7 +23,7 @@ export const appConfig: ApplicationConfig = {
       LucideFolderOpen, LucideGraduationCap, LucideFileText, LucideUpload, LucideScanLine,
       LucideSearch, LucideMessageSquare, LucideBell, LucideScrollText, LucideSettings,
       LucideCircleHelp, LucideCircleCheckBig, LucideClock, LucideTriangleAlert, LucideTimer,
-      LucideUserCheck, LucideSparkles, LucideExternalLink, LucideZap
+      LucideUserCheck, LucideUserCog, LucideSparkles, LucideExternalLink, LucideZap
     )
   ]
 };

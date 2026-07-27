@@ -1072,14 +1072,6 @@ def process_document_with_matching(file_path, employees_df):
         employees_df
     )
 
-    requires_manual_validation = (
-        document_type == "unknown"
-        or classification["confidence"] < 0.5
-        or extracted_fields["completeness_score"] < 0.8
-        or not matching["matched"]
-        or matching["confidence"] < 0.8
-    )
-
     return {
         "file_path": file_path,
 
@@ -1093,9 +1085,7 @@ def process_document_with_matching(file_path, employees_df):
         "matching": matching,
         "text_preview": cleaned[:500],
 
-        "status": (
-            "pending_validation"
-            if requires_manual_validation
-            else "auto_validated"
-        )
+        # L'IA propose une classification, des champs et un rapprochement.
+        # La décision finale appartient toujours à un utilisateur RH.
+        "status": "pending_validation"
     }

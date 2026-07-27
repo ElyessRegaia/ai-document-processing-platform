@@ -1,0 +1,2 @@
+ALTER TABLE employes
+    ALTER COLUMN prenom DROP NOT NULL;

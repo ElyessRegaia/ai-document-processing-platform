@@ -1,2 +1,148 @@
-<h1>Documents</h1>
-<p class="subtitle">Fichiers numérisés associés aux dossiers des employés.</p>
+<section class="documents-page">
+  <header class="page-header">
+    <div>
+      <h1>Documents</h1>
+      <p>{{ totalElements }} documents RH</p>
+    </div>
+    <a class="primary-button" routerLink="/upload">+ Importer des documents</a>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <input
+        type="search"
+        placeholder="Rechercher par fichier, employé, matricule ou type..."
+        [(ngModel)]="search"
+        (ngModelChange)="searchChanged()"
+      />
+    </div>
+
+    <div class="chips">
+      <button [class.active]="filter === 'TOUS'" (click)="setFilter('TOUS')">Tous</button>
+      <span></span>
+      <button [class.active]="filter === 'EN_ATTENTE'" (click)="setFilter('EN_ATTENTE')">En attente</button>
+      <button [class.active]="filter === 'APPROUVE'" (click)="setFilter('APPROUVE')">Approuvés</button>
+      <button [class.active]="filter === 'REFUSE'" (click)="setFilter('REFUSE')">Refusés</button>
+      <button [class.active]="filter === 'ERREUR'" (click)="setFilter('ERREUR')">Erreurs</button>
+    </div>
+  </div>
+
+  <p class="message error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p class="message success" *ngIf="successMessage">{{ successMessage }}</p>
+  <p class="loading" *ngIf="loading">Chargement des documents...</p>
+
+  <div class="table-card" *ngIf="!loading">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-document">DOCUMENT</th>
+          <th class="col-employee">DOSSIER EMPLOYÉ</th>
+          <th class="col-type">PROPOSITION IA</th>
+          <th>CONFIANCE</th>
+          <th>IMPORTÉ PAR</th>
+          <th>DATE</th>
+          <th>TRAITEMENT</th>
+          <th>VALIDATION</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let document of visibleDocuments">
+          <td>
+            <div class="document-cell">
+              <span class="file-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 2h8l4 4v16H6z"></path>
+                  <path d="M14 2v5h5M9 12h6M9 16h6"></path>
+                </svg>
+              </span>
+              <div>
+                <strong [title]="document.nomFichier">{{ document.nomFichier }}</strong>
+                <small>{{ document.format | uppercase }} · {{ formatSize(document.tailleOctets) }}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <a class="employee-link" [routerLink]="['/employee-files', document.dossierId]">
+              {{ document.dossierEmployeNom }}
+            </a>
+            <small class="block">Matricule {{ document.dossierMatricule }}</small>
+            <small
+              class="suggestion"
+              *ngIf="document.dossierProposeId && document.dossierProposeId !== document.dossierId"
+            >
+              IA : {{ document.dossierProposeEmployeNom }}
+              ({{ document.dossierProposeMatricule }})
+            </small>
+          </td>
+          <td>
+            <strong>{{ document.typeDocumentPropose || '—' }}</strong>
+            <small class="block">Final : {{ document.typeDocumentLibelle }}</small>
+          </td>
+          <td>{{ formatPercent(document.scoreClassification) }}</td>
+          <td>{{ document.numeriseParNom || '—' }}</td>
+          <td>{{ document.dateNumerisation | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <span class="badge treatment" [class.error-badge]="document.statutTraitement === 'ERREUR'">
+              {{ treatmentLabel(document) }}
+            </span>
+          </td>
+          <td>
+            <span
+              class="badge validation"
+              [class.approved]="document.statutValidation === 'APPROUVE'"
+              [class.rejected]="document.statutValidation === 'REFUSE'"
+            >
+              {{ validationLabel(document) }}
+            </span>
+          </td>
+          <td>
+            <div class="actions">
+              <button title="Ouvrir" (click)="open(document)">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button title="Télécharger" (click)="download(document)">
+                <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"></path></svg>
+              </button>
+              <button
+                *ngIf="canValidate && document.statutTraitement !== 'ANALYSE'"
+                title="Analyser"
+                [disabled]="busyDocumentId === document.id"
+                (click)="analyze(document)"
+              >
+                <svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"></path></svg>
+              </button>
+              <button
+                *ngIf="canValidate && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+                class="approve"
+                title="Approuver"
+                [disabled]="busyDocumentId === document.id"
+                (click)="validate(document, 'APPROUVER')"
+              >✓</button>
+              <button
+                *ngIf="canValidate && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+                class="reject"
+                title="Refuser"
+                [disabled]="busyDocumentId === document.id"
+                (click)="validate(document, 'REFUSER')"
+              >×</button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="visibleDocuments.length === 0">
+          <td colspan="9" class="empty">Aucun document pour ce filtre.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" *ngIf="totalPages > 1">
+    <button (click)="goToPage(page - 1)" [disabled]="page === 0">Précédent</button>
+    <span>Page {{ page + 1 }} / {{ totalPages }}</span>
+    <button (click)="goToPage(page + 1)" [disabled]="page + 1 >= totalPages">Suivant</button>
+  </nav>
+</section>

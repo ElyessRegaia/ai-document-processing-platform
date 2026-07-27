@@ -7,7 +7,9 @@ import { DocumentsComponent } from './pages/documents/documents.component';
 import { TypesDocumentComponent } from './pages/types-document/types-document.component';
 import { ReportsComponent } from './pages/reports/reports.component';
 import { EmployeesComponent } from './pages/employees/employees.component';
+import { PersonnelComponent } from './pages/personnel/personnel.component';
 import { EmployeeFilesComponent } from './pages/employee-files/employee-files.component';
+import { EmployeeFileDetailComponent } from './pages/employee-file-detail/employee-file-detail.component';
 import { ClassesComponent } from './pages/classes/classes.component';
 import { UploadComponent } from './pages/upload/upload.component';
 import { OcrComponent } from './pages/ocr/ocr.component';
@@ -39,16 +41,28 @@ export const routes: Routes = [
         data: { title: 'Rapports', subtitle: 'Analyses et rapports générés', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION'] }
       },
       {
-        path: 'employees',
+        path: 'users',
         component: EmployeesComponent,
         canActivate: [roleGuard],
-        data: { title: 'Employés', subtitle: 'Gérez les profils et dossiers des employés', roles: ['SUPER_ADMIN', 'RH'] }
+        data: { title: 'Utilisateurs', subtitle: 'Gérez les comptes créés par l’administrateur', roles: ['SUPER_ADMIN', 'RH'] }
+      },
+      {
+        path: 'employees',
+        component: PersonnelComponent,
+        canActivate: [roleGuard],
+        data: { title: 'Employés', subtitle: 'Gérez le personnel de l’entreprise', roles: ['SUPER_ADMIN', 'RH'] }
       },
       {
         path: 'employee-files',
         component: EmployeeFilesComponent,
         canActivate: [roleGuard],
         data: { title: 'Dossiers employés', subtitle: 'Parcourez les fichiers organisés par employé', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
+      },
+      {
+        path: 'employee-files/:id',
+        component: EmployeeFileDetailComponent,
+        canActivate: [roleGuard],
+        data: { title: 'Dossier employé', subtitle: 'Informations et documents du dossier administratif', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
       },
       {
         path: 'classes',

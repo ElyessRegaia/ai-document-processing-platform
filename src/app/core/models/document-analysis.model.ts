@@ -2,7 +2,9 @@ export interface AnalysisSummary {
   processed: number;
   classified: number;
   matched: number;
-  auto_validated: number;
+  pending_validation: number;
+  approved: number;
+  rejected: number;
 }
 
 export interface ExtractedField {
@@ -12,6 +14,10 @@ export interface ExtractedField {
 }
 
 export interface DocumentAnalysisResult {
+  document_id?: number;
+  dossier_id?: number;
+  persisted?: boolean;
+  persistence_message?: string;
   file_name: string;
   classification: {
     document_type: string;
@@ -32,10 +38,11 @@ export interface DocumentAnalysisResult {
     employee_name: string | null;
   };
   text_preview: string;
-  status: 'auto_validated' | 'pending_validation';
+  status: 'pending_validation' | 'approved' | 'rejected';
 }
 
 export interface DocumentAnalysisResponse {
   summary: AnalysisSummary;
   results: DocumentAnalysisResult[];
+  stored?: number;
 }

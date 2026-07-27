@@ -2,10 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import {
+  DocumentAnalysisResult,
   DocumentAnalysisResponse,
   ExtractedField
 } from '../../core/models/document-analysis.model';
 import { DocumentAnalysisService } from '../../core/services/document-analysis.service';
+import { DossierService } from '../../core/services/dossier.service';
 
 @Component({
   selector: 'app-upload',
@@ -24,7 +26,8 @@ export class UploadComponent {
   );
 
   constructor(
-    private documentAnalysisService: DocumentAnalysisService
+    private documentAnalysisService: DocumentAnalysisService,
+    private dossierService: DossierService
   ) {}
 
   selectFiles(event: Event): void {
@@ -73,6 +76,84 @@ export class UploadComponent {
           this.errorMessage.set(message);
         }
       });
+  }
+
+  review(
+    resultIndex: number,
+    decision: 'approved' | 'rejected'
+  ): void {
+    const current = this.analysis()?.results[resultIndex];
+    if (!current?.document_id) {
+      this.errorMessage.set(
+        current?.persistence_message
+          ?? 'Ce document n’a pas été enregistré : validation impossible.'
+      );
+      return;
+    }
+
+    this.dossierService
+      .validate(
+        current.document_id,
+        decision === 'approved' ? 'APPROUVER' : 'REFUSER'
+      )
+      .subscribe({
+        next: () => this.applyReview(resultIndex, decision),
+        error: error => this.errorMessage.set(
+          error?.error?.message
+            ?? 'Impossible d’enregistrer la décision.'
+        )
+      });
+  }
+
+  private applyReview(
+    resultIndex: number,
+    decision: 'approved' | 'rejected'
+  ): void {
+    this.analysis.update(response => {
+      if (!response) {
+        return response;
+      }
+
+      const currentResult = response.results[resultIndex];
+
+      if (!currentResult || currentResult.status !== 'pending_validation') {
+        return response;
+      }
+
+      const results = response.results.map((result, index) =>
+        index === resultIndex
+          ? { ...result, status: decision } as DocumentAnalysisResult
+          : result
+      );
+
+      return {
+        ...response,
+        summary: {
+          ...response.summary,
+          pending_validation: Math.max(
+            0,
+            response.summary.pending_validation - 1
+          ),
+          approved:
+            response.summary.approved + (decision === 'approved' ? 1 : 0),
+          rejected:
+            response.summary.rejected + (decision === 'rejected' ? 1 : 0)
+        },
+        results
+      };
+    });
+  }
+
+  statusLabel(status: DocumentAnalysisResult['status']): string {
+    if (status === 'approved') {
+      return 'Approuvé';
+    }
+
+    if (status === 'rejected') {
+      return 'Refusé';
+    }
+
+    return 'En attente de validation RH';
   }
 
   fieldEntries(

@@ -1,4 +1,120 @@
-<section class="page">
-  <h2>Dossiers employés</h2>
-  <p>Le contenu de la page des dossiers employés apparaîtra ici.</p>
+<section class="folders-page">
+  <header class="page-header">
+    <div>
+      <h1>Dossiers employés</h1>
+      <p>{{ totalElements }} dossiers administratifs</p>
+    </div>
+    <a class="primary-button" routerLink="/documents">Voir tous les documents</a>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <input
+        type="search"
+        placeholder="Rechercher par nom, prénom, matricule ou département..."
+        [(ngModel)]="search"
+        (ngModelChange)="searchChanged()"
+      />
+    </div>
+
+    <div class="chips">
+      <button
+        class="chip-all"
+        [class.active]="activeStatus === ''"
+        (click)="filterByStatus('')"
+      >Tous</button>
+      <span></span>
+      <button
+        [class.active]="activeStatus === 'ACTIF'"
+        (click)="filterByStatus('ACTIF')"
+      >Actifs</button>
+      <button
+        [class.active]="activeStatus === 'INACTIF'"
+        (click)="filterByStatus('INACTIF')"
+      >Inactifs</button>
+    </div>
+  </div>
+
+  <p class="message error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p class="loading" *ngIf="loading">Chargement des dossiers...</p>
+
+  <div class="table-card" *ngIf="!loading">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-employee">EMPLOYÉ</th>
+          <th class="col-matricule">MATRICULE</th>
+          <th class="col-department">DÉPARTEMENT</th>
+          <th class="col-position">POSTE</th>
+          <th class="col-date">EMBAUCHE</th>
+          <th class="col-documents">DOCUMENTS</th>
+          <th class="col-status">STATUT</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let dossier of visibleDossiers">
+          <td>
+            <div class="employee-cell">
+              <span class="avatar">{{ initials(dossier) }}</span>
+              <div class="employee-text">
+                <strong [title]="dossier.prenomEmploye + ' ' + dossier.nomEmploye">
+                  {{ dossier.prenomEmploye }} {{ dossier.nomEmploye }}
+                </strong>
+                <small>Dossier administratif</small>
+              </div>
+            </div>
+          </td>
+          <td><strong class="matricule">{{ dossier.matricule }}</strong></td>
+          <td class="ellipsis" [title]="dossier.departement || ''">
+            {{ dossier.departement || '—' }}
+          </td>
+          <td class="ellipsis" [title]="dossier.poste || ''">
+            {{ dossier.poste || '—' }}
+          </td>
+          <td>{{ dossier.dateEmbauche || '—' }}</td>
+          <td>
+            <span class="document-count">{{ dossier.nombreDocuments }}</span>
+          </td>
+          <td>
+            <span class="status" [class.inactive]="dossier.statut !== 'ACTIF'">
+              {{ dossier.statut === 'ACTIF' ? 'Actif' : 'Inactif' }}
+            </span>
+          </td>
+          <td>
+            <div class="actions">
+              <a
+                class="icon-button"
+                [routerLink]="['/employee-files', dossier.id]"
+                title="Ouvrir le dossier"
+                [attr.aria-label]="'Ouvrir le dossier de ' + dossier.prenomEmploye + ' ' + dossier.nomEmploye"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <path d="M3 7V5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2"></path>
+                </svg>
+              </a>
+              <a
+                class="open-link"
+                [routerLink]="['/employee-files', dossier.id]"
+              >Ouvrir</a>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="visibleDossiers.length === 0">
+          <td colspan="8" class="empty">Aucun dossier trouvé.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" *ngIf="totalPages > 1">
+    <button (click)="goToPage(page - 1)" [disabled]="page === 0">Précédent</button>
+    <span>Page {{ page + 1 }} / {{ totalPages }}</span>
+    <button (click)="goToPage(page + 1)" [disabled]="page + 1 >= totalPages">Suivant</button>
+  </nav>
 </section>

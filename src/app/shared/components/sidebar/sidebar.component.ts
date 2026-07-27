@@ -46,6 +46,7 @@ export class SidebarComponent implements OnInit {
     {
       label: 'Gestion RH',
       items: [
+        { label: 'Utilisateurs', icon: 'user-cog', route: '/users', roles: ['SUPER_ADMIN', 'RH'] },
         { label: 'Employés', icon: 'users', route: '/employees', roles: ['SUPER_ADMIN', 'RH'] },
         { label: 'Dossiers employés', icon: 'folder-open', route: '/employee-files', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
         { label: 'Classes', icon: 'graduation-cap', route: '/classes', roles: ['SUPER_ADMIN', 'RH'] }
