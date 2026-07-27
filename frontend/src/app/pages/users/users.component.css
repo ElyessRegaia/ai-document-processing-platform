@@ -1,0 +1,39 @@
+h1 { margin: 0 0 4px; font-size: 24px; }
+.subtitle { color: #6b7280; margin-bottom: 24px; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #eef0f4;
+}
+
+.data-table th {
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #9ca3af;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.data-table td {
+  padding: 14px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge.active {
+  background: #dcfce7;
+  color: #15803d;
+}

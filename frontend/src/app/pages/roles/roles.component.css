@@ -1,0 +1,114 @@
+.roles-page {
+  padding: 1.5rem;
+}
+
+.roles-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.subtitle {
+  margin: 0 0 1.25rem;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.loading,
+.empty {
+  padding: 2rem;
+  text-align: center;
+  color: #6b7280;
+}
+
+.matrix-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.matrix-table thead th {
+  background: #f9fafb;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.matrix-table tbody td {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
+  text-align: center;
+}
+
+.col-permission {
+  text-align: left !important;
+  font-weight: 500;
+  min-width: 220px;
+}
+
+.col-role {
+  min-width: 110px;
+}
+
+.niveau-badge {
+  border: none;
+  background: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  transition: transform 0.1s ease;
+}
+
+.niveau-badge:hover {
+  transform: scale(1.15);
+}
+
+.niveau-AUCUN {
+  background: #fef2f2;
+}
+
+.niveau-LECTURE {
+  background: #fffbeb;
+}
+
+.niveau-COMPLET {
+  background: #f0fdf4;
+}
+
+.save-btn {
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.save-status {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.save-status.success {
+  color: #16a34a;
+}
+
+.save-status.error {
+  color: #dc2626;
+}

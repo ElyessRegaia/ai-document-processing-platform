@@ -1,0 +1,46 @@
+<header class="topbar">
+  <div class="titles">
+    <h1>{{ pageTitle.title() }}</h1>
+    <p *ngIf="pageTitle.subtitle()">{{ pageTitle.subtitle() }}</p>
+  </div>
+
+  <div class="right">
+    <form class="search" (ngSubmit)="onSearchSubmit()">
+      <svg lucideSearch [size]="15" class="search-icon"></svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Rechercher…"
+        [(ngModel)]="searchQuery"
+        name="search"
+        autocomplete="off"
+      />
+    </form>
+
+    <button
+      class="bell-btn"
+      aria-label="Notifications"
+      (click)="goToNotifications()"
+    >
+      <svg lucideBell [size]="17"></svg>
+      <span class="badge" *ngIf="notificationCount > 0">{{ notificationCount }}</span>
+    </button>
+
+    <div class="user-block">
+      <div class="avatar">
+        <img
+          [src]="'https://api.dicebear.com/9.x/notionists/svg?seed=' + avatarSeed()"
+          alt="{{ initials() || 'Avatar utilisateur' }}"
+          title="{{ initials() || 'Avatar utilisateur' }}"
+          (error)="onAvatarError($event)"
+        />
+      </div>
+      <div class="user-text">
+        <div class="user-name">{{ auth.currentUser()?.prenom }} {{ auth.currentUser()?.nom }}</div>
+        <div class="user-role">
+          {{ auth.currentUser()?.role === 'SUPER_ADMIN' ? 'Administrateur RH' : auth.currentUser()?.role }}
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
