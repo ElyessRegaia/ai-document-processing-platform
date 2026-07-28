@@ -198,7 +198,7 @@ Tests Python :
 Résultat attendu :
 
 ```text
-32 passed
+35 passed
 ```
 
 Tests Spring Boot :
@@ -228,8 +228,14 @@ src\main\resources\application.yaml       Configuration Spring
 scripts\set-local-env.cmd                 Secrets locaux
 src\main\resources\db\migration\          Migrations PostgreSQL
 backend\main.py                           API FastAPI
-ai_pipeline\pipeline.py                   Pipeline documentaire
+ai_pipeline\pipeline.py                   Orchestrateur du pipeline documentaire
 ai_pipeline\extraction\document_reader.py Lecture des documents
+ai_pipeline\extraction\text_cleaner.py    Nettoyage du texte
+ai_pipeline\extraction\extractors\        Extracteurs par type de document
+ai_pipeline\classification\rules.py       Règles de classification
+ai_pipeline\classification\classifier.py  Moteur de classification
+ai_pipeline\matching\employee_matcher.py  Rapprochement avec les employés
+ai_pipeline\validation\validator.py       Préparation de la validation RH
 src\app\pages\personnel\                  Liste des employés Excel/PostgreSQL
 src\app\pages\upload\                     Interface d’analyse Angular
 ```

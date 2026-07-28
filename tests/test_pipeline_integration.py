@@ -39,6 +39,25 @@ def test_pipeline_classifies_misnamed_attestation_by_content(
     assert result["status"] == "pending_validation"
 
 
+def test_pipeline_matches_attestation_by_name_without_matricule(
+    docx_factory,
+    employees_df,
+):
+    text = ATTESTATION_TEXT.replace("Matricule : 1\n", "")
+    file_path = docx_factory("attestation_sans_matricule.docx", text)
+
+    result = process_document_with_matching(str(file_path), employees_df)
+
+    assert result["classification"]["document_type"] == "attestation_travail"
+    assert result["extracted_fields"]["fields"]["matricule"]["value"] is None
+    assert result["extracted_fields"]["fields"]["nom_prenom"]["value"] == (
+        "ALI BEN SALEM"
+    )
+    assert result["matching"]["matched"] is True
+    assert result["matching"]["method"] == "fuzzy_name"
+    assert result["matching"]["employee_matricule"] == "0001"
+
+
 def test_pipeline_classifies_misnamed_mise_a_pied_by_content(
     docx_factory,
     employees_df,

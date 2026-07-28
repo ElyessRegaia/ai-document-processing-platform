@@ -1,6 +1,6 @@
 import pytest
 
-from ai_pipeline.pipeline import classify_document
+from ai_pipeline.classification.classifier import classify_document
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-from ai_pipeline.pipeline import extract_fields
+from ai_pipeline.extraction.extractors import extract_fields
 
 
 def field_value(result, field_name):

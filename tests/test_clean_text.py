@@ -1,6 +1,6 @@
 import pytest
 
-from ai_pipeline.pipeline import clean_text
+from ai_pipeline.extraction.text_cleaner import clean_text
 
 
 @pytest.mark.parametrize("value", [None, ""])

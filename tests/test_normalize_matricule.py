@@ -1,6 +1,6 @@
 import pytest
 
-from ai_pipeline.pipeline import normalize_matricule
+from ai_pipeline.matching.employee_matcher import normalize_matricule
 
 
 @pytest.mark.parametrize(
