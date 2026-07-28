@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UserService, Utilisateur } from '../../core/services/user.service';
+import { UserService } from '../../core/services/user.service';
+import { Utilisateur, Page } from '../../core/models/user.model';
 
 @Component({
   selector: 'app-users',
@@ -17,7 +18,7 @@ export class UsersComponent implements OnInit {
 
   ngOnInit(): void {
     this.userService.getAll().subscribe({
-      next: (data) => { this.users = data; this.loading = false; },
+      next: (data) => { this.users = data.content; this.loading = false; },
       error: () => { this.loading = false; }
     });
   }

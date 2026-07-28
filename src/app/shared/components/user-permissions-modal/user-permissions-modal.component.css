@@ -1,0 +1,205 @@
+/* user-permissions-modal.component.css — harmonisé avec employees.component.css */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 22, 43, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.modal-panel {
+  background: #FFFFFF;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(20, 22, 43, .08);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #14162B;
+}
+
+.close-btn {
+  border: none;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #8B8FA8;
+}
+
+.close-btn:hover {
+  color: #14162B;
+}
+
+.modal-subtitle {
+  font-size: 12.5px;
+  color: #8B8FA8;
+  margin: 8px 0 16px;
+  line-height: 1.5;
+}
+
+.loading {
+  padding: 1rem 0;
+  color: #8B8FA8;
+  text-align: center;
+  font-size: 13.5px;
+}
+
+.error-banner {
+  background: #FDECEF;
+  color: #D2334C;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.permission-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.permission-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #E9EBF5;
+}
+
+.permission-row:last-child {
+  border-bottom: none;
+}
+
+.permission-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #14162B;
+}
+
+.permission-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.tag-inherited {
+  background: #F0F1F6;
+  color: #6B7085;
+}
+
+.tag-custom {
+  background: #EEEDFC;
+  color: #5B4FE5;
+}
+
+.niveau-badge {
+  border: none;
+  font-size: 1.05rem;
+  cursor: pointer;
+  padding: 4px 11px;
+  border-radius: 999px;
+  transition: transform .1s ease;
+}
+
+.niveau-badge:hover {
+  transform: scale(1.12);
+}
+
+.niveau-AUCUN {
+  background: #FDECEF;
+}
+
+.niveau-LECTURE {
+  background: #FFF4E5;
+}
+
+.niveau-COMPLET {
+  background: #E7F9F1;
+}
+
+.reset-btn {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.reset-btn:hover {
+  opacity: 1;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #E9EBF5;
+}
+
+.btn-secondary,
+.btn-primary {
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.btn-secondary {
+  background: #F0F1F6;
+  color: #14162B;
+}
+
+.btn-secondary:hover {
+  background: #E9EBF5;
+}
+
+.btn-primary {
+  background: #5B4FE5;
+  color: white;
+  box-shadow: 0 4px 12px rgba(91, 79, 229, .25);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #4A3ED0;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+  box-shadow: none;
+}

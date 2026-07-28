@@ -1,0 +1,62 @@
+<div class="modal-backdrop" *ngIf="isOpen" (click)="close()">
+  <div class="modal-panel" (click)="$event.stopPropagation()">
+
+    <header class="modal-header">
+      <h3>Accès de {{ userLabel }}</h3>
+      <button type="button" class="close-btn" (click)="close()">✕</button>
+    </header>
+
+    <p class="modal-subtitle">
+      Les permissions <span class="tag tag-inherited">héritées</span> suivent
+      automatiquement le rôle. Une modification ici crée un
+      <span class="tag tag-custom">accès personnalisé</span> propre à cet
+      utilisateur.
+    </p>
+
+    <div *ngIf="loading" class="loading">Chargement…</div>
+    <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+
+    <ul *ngIf="!loading" class="permission-list">
+      <li *ngFor="let perm of permissions" class="permission-row">
+        <span class="permission-label">{{ perm.libelle }}</span>
+
+        <span class="permission-controls">
+          <span
+            class="tag"
+            [class.tag-inherited]="!perm.isOverride"
+            [class.tag-custom]="perm.isOverride"
+          >
+            {{ perm.isOverride ? 'personnalisé' : 'hérité' }}
+          </span>
+
+          <button
+            type="button"
+            class="niveau-badge"
+            [class]="'niveau-' + perm.niveauEffectif"
+            (click)="cycleNiveau(perm)"
+          >
+            {{ niveauIcon[perm.niveauEffectif] }}
+          </button>
+
+          <button
+            *ngIf="perm.isOverride"
+            type="button"
+            class="reset-btn"
+            title="Revenir au défaut du rôle"
+            (click)="reset(perm)"
+          >
+            ↩️
+          </button>
+        </span>
+      </li>
+    </ul>
+
+    <footer class="modal-footer">
+      <button type="button" class="btn-secondary" (click)="close()">Annuler</button>
+      <button type="button" class="btn-primary" [disabled]="saving" (click)="save()">
+        {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </footer>
+
+  </div>
+</div>

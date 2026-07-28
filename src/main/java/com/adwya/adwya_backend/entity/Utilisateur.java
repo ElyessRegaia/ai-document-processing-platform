@@ -2,7 +2,10 @@ package com.adwya.adwya_backend.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
+import java.util.HashMap;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -50,4 +53,8 @@ public class Utilisateur {
 
     @Column(nullable = false, length = 10)
     private String statut = "Actif";
+
+    @Column(name = "permissions_override", columnDefinition = "jsonb", nullable = false)
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> permissionsOverride = new HashMap<>();
 }
