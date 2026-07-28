@@ -5,19 +5,16 @@ import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { RolesComponent } from './pages/roles/roles.component';
 import { DocumentsComponent } from './pages/documents/documents.component';
 import { TypesDocumentComponent } from './pages/types-document/types-document.component';
-import { ReportsComponent } from './pages/reports/reports.component';
 import { EmployeesComponent } from './pages/employees/employees.component';
 import { PersonnelComponent } from './pages/personnel/personnel.component';
 import { EmployeeFilesComponent } from './pages/employee-files/employee-files.component';
 import { EmployeeFileDetailComponent } from './pages/employee-file-detail/employee-file-detail.component';
-import { ClassesComponent } from './pages/classes/classes.component';
 import { UploadComponent } from './pages/upload/upload.component';
 import { OcrComponent } from './pages/ocr/ocr.component';
 import { AiSearchComponent } from './pages/ai-search/ai-search.component';
 import { ChatComponent } from './pages/chat/chat.component';
 import { NotificationsComponent } from './pages/notifications/notifications.component';
 import { AuditLogsComponent } from './pages/audit-logs/audit-logs.component';
-import { SettingsComponent } from './pages/settings/settings.component';
 import { HelpComponent } from './pages/help/help.component';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
@@ -33,12 +30,6 @@ export const routes: Routes = [
         path: 'dashboard',
         component: DashboardComponent,
         data: { title: 'Tableau de bord', subtitle: 'Aperçu de votre activité RH', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
-      },
-      {
-        path: 'reports',
-        component: ReportsComponent,
-        canActivate: [roleGuard],
-        data: { title: 'Rapports', subtitle: 'Analyses et rapports générés', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION'] }
       },
       {
         path: 'users',
@@ -63,12 +54,6 @@ export const routes: Routes = [
         component: EmployeeFileDetailComponent,
         canActivate: [roleGuard],
         data: { title: 'Dossier employé', subtitle: 'Informations et documents du dossier administratif', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
-      },
-      {
-        path: 'classes',
-        component: ClassesComponent,
-        canActivate: [roleGuard],
-        data: { title: 'Classes', subtitle: 'Gérez les catégories de classification de documents', roles: ['SUPER_ADMIN', 'RH'] }
       },
       {
         path: 'roles',
@@ -120,11 +105,6 @@ export const routes: Routes = [
         component: AuditLogsComponent,
         canActivate: [roleGuard],
         data: { title: 'Journaux d’audit', subtitle: 'Suivez l’historique des accès et modifications', roles: ['SUPER_ADMIN', 'RH'] }
-      },
-      {
-        path: 'settings',
-        component: SettingsComponent,
-        data: { title: 'Paramètres', subtitle: 'Gérez votre compte et vos préférences', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
       },
       {
         path: 'help',

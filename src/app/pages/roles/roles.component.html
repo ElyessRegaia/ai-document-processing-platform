@@ -1,2 +1,60 @@
-<h1>Rôles</h1>
-<p class="subtitle">SUPER_ADMIN, RH, DIRECTION, MANAGER.</p>
+<div class="roles-page">
+  <header class="roles-header">
+    <h2>Gestion des rôles</h2>
+    <p class="subtitle">
+      Configure les accès par défaut de chaque rôle. Clique sur un badge pour
+      changer son niveau (❌ Aucun → 👁️ Lecture → ✅ Complet).
+    </p>
+  </header>
+
+  <div *ngIf="loading" class="loading">Chargement de la matrice…</div>
+
+  <div *ngIf="!loading && matrix.length" class="matrix-wrapper">
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th class="col-permission">Fonctionnalité</th>
+          <th *ngFor="let row of matrix" class="col-role">
+            {{ row.roleLibelle }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let perm of permissionLabels">
+          <td class="col-permission">{{ perm.libelle }}</td>
+          <td *ngFor="let row of matrix" class="col-role">
+            <button
+              type="button"
+              class="niveau-badge"
+              [class]="'niveau-' + (getPermission(row, perm.code)?.niveau || 'AUCUN')"
+              (click)="cycleNiveau(getPermission(row, perm.code)!)"
+            >
+              {{ niveauIcon[getPermission(row, perm.code)!.niveau] }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="col-permission"></td>
+          <td *ngFor="let row of matrix" class="col-role">
+            <button
+              type="button"
+              class="save-btn"
+              [disabled]="savingRoleId === row.roleId"
+              (click)="saveRole(row)"
+            >
+              {{ savingRoleId === row.roleId ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+            <span *ngIf="saveSuccessRoleId === row.roleId" class="save-status success">Enregistré</span>
+            <span *ngIf="saveErrorRoleId === row.roleId" class="save-status error">Erreur</span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div *ngIf="!loading && !matrix.length" class="empty">
+    Aucune donnée de permissions disponible.
+  </div>
+</div>

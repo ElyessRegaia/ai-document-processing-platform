@@ -1,113 +1,302 @@
+<!-- ============================= -->
+<!-- Hero Section -->
+<!-- ============================= -->
+
 <div class="hero">
+
   <div class="hero-text">
-    <div class="hero-tag"><svg lucideSparkles [size]="13"></svg> L’assistant IA est en ligne</div>
-    <h1>Numérisez, classez et recherchez chaque document RH en quelques secondes.</h1>
-    <p>Votre copilote RH IA a traité <strong>0 documents</strong> aujourd’hui avec une précision OCR de <strong>0 %</strong>.</p>
+
+    <div class="hero-tag">
+      <svg lucideSparkles [size]="13"></svg>
+      Assistant IA en direct
+    </div>
+
+    <h1>
+      Numérisez, classez et recherchez chaque document RH en secondes.
+    </h1>
+
+    <p *ngIf="!statsErrorMessage">
+      Votre copilote IA RH est prêt à traiter vos documents.
+    </p>
+
   </div>
+
   <div class="hero-actions">
-    <button class="btn-white" (click)="goTo('/upload')"><svg lucideUpload [size]="15"></svg> Importer des documents</button>
-    <button class="btn-ghost" (click)="goTo('/chat')"><svg lucideSparkles [size]="15"></svg> Demander à l’IA</button>
+
+    <button class="btn-white" (click)="goTo('/upload')">
+      <svg lucideUpload [size]="15"></svg>
+      Télécharger des documents
+    </button>
+
+    <button class="btn-ghost" (click)="goTo('/chat')">
+      <svg lucideSparkles [size]="15"></svg>
+      Demander à l'IA
+    </button>
+
   </div>
+
 </div>
 
+
+<!-- ============================= -->
+<!-- Error Message -->
+<!-- ============================= -->
+
+<div class="panel error-banner" *ngIf="statsErrorMessage">
+  {{ statsErrorMessage }}
+</div>
+
+
+<!-- ============================= -->
+<!-- Statistics Cards -->
+<!-- ============================= -->
+
 <div class="stats-grid">
-  <div class="stat-card" *ngFor="let s of stats">
+
+  <div class="stat-card" *ngFor="let s of stats" [class.unavailable]="!s.available">
+
     <div class="stat-top">
       <span class="stat-label">{{ s.label }}</span>
       <span class="stat-icon" [ngClass]="s.color">
         <svg [lucideIcon]="s.icon" [size]="16"></svg>
       </span>
     </div>
-    <div class="stat-value">{{ s.value }}</div>
-    <div class="stat-delta" [class.negative]="!s.positive">
-      {{ s.positive ? '↗' : '↘' }} {{ s.delta }}
+
+    <div class="stat-value">
+      {{ loadingStats && s.available ? '…' : s.value }}
     </div>
+
+    <div class="stat-delta" *ngIf="s.delta" [class.negative]="!s.positive">
+      {{ s.available ? (s.positive ? '↗' : '↘') + ' ' + s.delta : s.delta }}
+    </div>
+
   </div>
+
 </div>
+
+
+<!-- ============================= -->
+<!-- Uploads & OCR chart + Documents by type -->
+<!-- ============================= -->
 
 <div class="charts-row">
+
+  <div class="panel chart-panel wide">
+
+    <div class="panel-header">
+      <div>
+        <h3>Uploads & OCR</h3>
+        <p class="panel-sub">Volume de traitement des documents</p>
+      </div>
+
+      <div class="period-toggle">
+        <button
+          type="button"
+          [class.active]="activePeriod === 'week'"
+          (click)="setPeriod('week')"
+        >Semaine</button>
+        <button
+          type="button"
+          [class.active]="activePeriod === 'month'"
+          (click)="setPeriod('month')"
+        >Mois</button>
+        <button
+          type="button"
+          [class.active]="activePeriod === 'year'"
+          (click)="setPeriod('year')"
+        >Année</button>
+      </div>
+    </div>
+
+    <div class="area-chart">
+      <svg viewBox="0 0 700 200" preserveAspectRatio="none" class="area-svg">
+        <line x1="0" y1="0"   x2="700" y2="0"   class="grid-line" />
+        <line x1="0" y1="50"  x2="700" y2="50"  class="grid-line" />
+        <line x1="0" y1="100" x2="700" y2="100" class="grid-line" />
+        <line x1="0" y1="150" x2="700" y2="150" class="grid-line" />
+        <line x1="0" y1="199" x2="700" y2="199" class="grid-line" />
+
+        <path
+          [attr.d]="getAreaPath(currentSeries.ocr)"
+          class="area-fill ocr"
+        ></path>
+        <polyline
+          [attr.points]="getLinePoints(currentSeries.ocr)"
+          class="area-line ocr"
+        ></polyline>
+
+        <path
+          [attr.d]="getAreaPath(currentSeries.uploads)"
+          class="area-fill uploads"
+        ></path>
+        <polyline
+          [attr.points]="getLinePoints(currentSeries.uploads)"
+          class="area-line uploads"
+        ></polyline>
+      </svg>
+    </div>
+
+    <div class="chart-labels" [style.grid-template-columns]="'repeat(' + currentSeries.labels.length + ', minmax(0, 1fr))'">
+      <span *ngFor="let label of currentSeries.labels">{{ label }}</span>
+    </div>
+
+    <div class="chart-legend">
+      <span class="legend-item"><i class="dot uploads"></i> Uploads</span>
+      <span class="legend-item"><i class="dot ocr"></i> OCR</span>
+    </div>
+
+  </div>
+
   <div class="panel chart-panel">
+
     <div class="panel-header">
       <div>
-        <h2>Imports et OCR — Cette semaine</h2>
-        <p class="panel-sub">Volume quotidien de traitement des documents</p>
-      </div>
-      <div class="range-toggle">
-        <button [class.active]="chartRange === 'week'" (click)="setChartRange('week')">Semaine</button>
-        <button [class.active]="chartRange === 'month'" (click)="setChartRange('month')">Mois</button>
-        <button [class.active]="chartRange === 'year'" (click)="setChartRange('year')">Année</button>
+        <h3>Documents par type</h3>
+        <p class="panel-sub">Distribution selon les catégories</p>
       </div>
     </div>
-    <div class="chart-placeholder"></div>
+
+    <div class="donut-chart">
+      <div class="donut-ring" [style.background]="getDonutGradient(typeDistribution)"></div>
+      <div class="donut-center">
+        <span>{{ getTypeDistributionTotal() }}</span>
+        <small>Documents</small>
+      </div>
+    </div>
+
+    <div class="type-legend">
+      <div class="type-row" *ngFor="let item of typeDistribution">
+        <span class="color-dot" [style.background]="item.color"></span>
+        <div class="type-details">
+          <span>{{ item.label }}</span>
+          <strong>{{ getTypeShare(item.value) }}</strong>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <div class="panel donut-panel">
-    <div class="panel-header">
-      <div>
-        <h2>Documents par type</h2>
-        <p class="panel-sub">Répartition par catégorie</p>
-      </div>
-    </div>
-    <div class="chart-placeholder donut"></div>
-  </div>
 </div>
 
-<div class="content-row">
-  <div class="panel docs-panel">
+
+<!-- ============================= -->
+<!-- Recent Documents + Activity -->
+<!-- ============================= -->
+
+<div class="feed-row">
+
+  <!-- Recent Documents -->
+
+  <div class="panel">
+
     <div class="panel-header">
-      <h2>Documents récemment importés</h2>
-      <a class="view-all" href="javascript:void(0)" (click)="goTo('/documents')">
-        Voir tout <svg lucideExternalLink [size]="13"></svg>
-      </a>
+      <div>
+        <h3>Documents récents</h3>
+        <p class="panel-sub">Derniers téléchargements et changements de statut</p>
+      </div>
     </div>
+
     <div class="doc-list">
-      <div class="doc-row" *ngFor="let doc of recentDocuments">
-        <div class="doc-icon">
-          <svg lucideIcon="file-text" [size]="17"></svg>
-        </div>
+
+      <div class="doc-row" *ngFor="let d of recentDocuments">
+
+        <span class="doc-icon">
+          <svg [lucideIcon]="'file-text'" [size]="18"></svg>
+        </span>
+
         <div class="doc-info">
-          <div class="doc-name">{{ doc.name }}</div>
-          <div class="doc-meta">{{ doc.person }} · {{ doc.size }} · {{ doc.version }}</div>
+          <span class="doc-name">{{ d.name }}</span>
+          <span class="doc-meta">{{ d.meta }}</span>
         </div>
-        <span class="doc-status" [ngClass]="statusClass(doc.status)">{{ doc.status }}</span>
+
+        <span class="doc-badge" [ngClass]="d.status" *ngIf="d.status">
+          <svg [lucideIcon]="'triangle-alert'" [size]="12" *ngIf="d.status === 'expired'"></svg>
+          {{ d.status === 'expired' ? 'Expiré' : d.status === 'pending' ? 'En attente' : 'Valide' }}
+        </span>
+
       </div>
+
+      <div class="empty-row" *ngIf="!recentDocuments.length">
+        Aucun document récent
+      </div>
+
     </div>
+
   </div>
 
-  <div class="panel activity-panel">
+
+  <!-- Activity Feed -->
+
+  <div class="panel">
+
     <div class="panel-header">
-      <h2>Activité récente</h2>
+      <div>
+        <h3>Flux d'activité</h3>
+        <p class="panel-sub">Ce qui s'est passé</p>
+      </div>
     </div>
+
     <div class="activity-list">
-      <div class="activity-row" *ngFor="let item of recentActivity">
+
+      <div class="activity-row" *ngFor="let a of activityFeed">
         <span class="activity-dot"></span>
-        <div class="activity-text">
-          <div>{{ item.text }}</div>
-          <div class="activity-time">{{ item.time }}</div>
+        <div class="activity-info">
+          <span class="activity-text">
+            <strong>{{ a.actor }}</strong> {{ a.action }} <strong>{{ a.subject }}</strong>
+          </span>
+          <span class="activity-time">{{ a.time }}</span>
         </div>
       </div>
-    </div>
-  </div>
-</div>
 
-<div class="panel quick-actions-panel">
-  <div class="panel-header">
-    <h2><svg lucideZap [size]="15"></svg> Actions rapides</h2>
-  </div>
-  <div class="quick-actions-grid">
-    <div class="quick-action" *ngFor="let action of quickActions" (click)="goTo(action.route)">
-      <div class="quick-action-icon" [ngClass]="action.color">
-        <svg [lucideIcon]="action.icon" [size]="20"></svg>
+      <div class="empty-row" *ngIf="!activityFeed.length">
+        Aucune activité récente
       </div>
-      <div class="quick-action-label">{{ action.label }}</div>
-      <svg lucideExternalLink [size]="13" class="quick-action-arrow"></svg>
+
     </div>
+
   </div>
+
 </div>
 
-<div class="panel monthly-panel">
+
+<!-- ============================= -->
+<!-- Monthly Documents Chart -->
+<!-- ============================= -->
+
+<div class="panel chart-panel full-width monthly-chart-section">
+
   <div class="panel-header">
-    <h2>Documents traités ce mois</h2>
+    <div>
+      <h3>Documents traités (mensuel)</h3>
+      <p class="panel-sub">Volume total de traitement des documents par mois</p>
+    </div>
   </div>
-  <div class="chart-placeholder tall"></div>
+
+  <div class="chart-container">
+
+    <div class="chart-wrapper">
+
+      <div class="y-axis">
+        <div class="y-label">600</div>
+        <div class="y-label">450</div>
+        <div class="y-label">300</div>
+        <div class="y-label">150</div>
+        <div class="y-label">0</div>
+      </div>
+
+      <div class="bars-container">
+        <div class="bar-group" *ngFor="let data of monthlyData">
+          <div class="bar-wrapper">
+            <div class="bar" [style.height.%]="getBarHeight(data.documents)"></div>
+          </div>
+          <div class="bar-label">{{ data.month }}</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="x-axis-line"></div>
+
+  </div>
+
 </div>

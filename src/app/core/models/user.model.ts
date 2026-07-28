@@ -80,3 +80,41 @@ export interface LoginRequest {
   email: string;
   password: string;
 }
+
+// ============================================================================
+// NOUVEAU — Système de permissions (défauts par rôle + overrides par
+// utilisateur). Voir PermissionService / UserPermissionService.
+// ============================================================================
+
+export type NiveauAcces = 'AUCUN' | 'LECTURE' | 'COMPLET';
+
+/** Une ligne de permission telle que renvoyée par le backend (défauts de rôle ou permissions effectives de l'utilisateur connecté) */
+export interface RolePermission {
+  permissionId: number;
+  permissionCode: string;
+  libelle: string;
+  niveau: NiveauAcces;
+}
+
+/** Une ligne de la matrice d'admin (page /roles) : un rôle x toutes ses permissions par défaut */
+export interface RoleMatrixRow {
+  roleId: number;
+  roleCode: string;
+  roleLibelle: string;
+  permissions: RolePermission[];
+}
+
+/** Une permission pour UN utilisateur précis, avec indication héritée/personnalisée */
+export interface UserPermission {
+  permissionId: number;
+  code: string;
+  libelle: string;
+  niveauEffectif: NiveauAcces;
+  /** true = valeur personnalisée pour CET utilisateur ; false = héritée du rôle */
+  isOverride: boolean;
+}
+
+export interface UpdatePermissionDto {
+  permissionId: number;
+  niveau: NiveauAcces;
+}

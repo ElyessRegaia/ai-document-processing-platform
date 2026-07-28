@@ -2,17 +2,18 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/Adwya}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD}
+    password: ${DB_PASSWORD:pisa2003}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: ${JPA_SHOW_SQL:false}
+    show-sql: ${JPA_SHOW_SQL:true}
     properties:
       hibernate:
         format_sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
 
   flyway:
     enabled: true
@@ -25,7 +26,7 @@ spring:
       max-request-size: ${MAX_REQUEST_SIZE:100MB}
 
 server:
-  port: ${SERVER_PORT:8082}
+  port: ${SERVER_PORT:8081}
   error:
     include-message: always
     include-stacktrace: never
@@ -42,7 +43,7 @@ adwya:
 
   security:
     jwt:
-      secret: ${JWT_SECRET}
+      secret: ${JWT_SECRET:AdwyaBackendJwtSecretKey2026SecureAuthentication123}
       expiration: ${JWT_EXPIRATION_MS:86400000}
 
   bootstrap:
@@ -54,7 +55,7 @@ adwya:
       prenom: ${BOOTSTRAP_ADMIN_PRENOM:Local}
 
   personnel:
-    sync-on-startup: ${PERSONNEL_SYNC_ON_STARTUP:true}
+    sync-on-startup: false
 
   storage:
     root: ${ADWYA_STORAGE_ROOT:storage}

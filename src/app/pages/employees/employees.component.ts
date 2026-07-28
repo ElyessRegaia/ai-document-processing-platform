@@ -7,11 +7,12 @@ import { UserService } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Utilisateur, Page, Statut } from '../../core/models/user.model';
 import { EmployeeFormComponent } from './employee-form/employee-form.component';
+import { UserPermissionsModalComponent } from '../../shared/components/user-permissions-modal/user-permissions-modal.component';
 
 @Component({
   selector: 'app-employees',
   standalone: true,
-  imports: [CommonModule, FormsModule, EmployeeFormComponent],
+  imports: [CommonModule, FormsModule, EmployeeFormComponent, UserPermissionsModalComponent],
   templateUrl: './employees.component.html',
   styleUrls: ['./employees.component.css']
 })
@@ -38,6 +39,11 @@ export class EmployeesComponent implements OnInit {
 
   userPendingDelete: Utilisateur | null = null;
   deleting = false;
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — gestion des accès (permissions individuelles)
+  // -------------------------------------------------------------------
+  userForPermissions: Utilisateur | null = null;
 
   constructor(
     private userService: UserService,
@@ -123,6 +129,23 @@ export class EmployeesComponent implements OnInit {
     this.showForm = false;
     this.editingUser = null;
     if (saved) this.loadUsers();
+  }
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — ouvrir / fermer le modal "Gérer les accès"
+  // -------------------------------------------------------------------
+  openPermissions(user: Utilisateur): void {
+    if (!this.isSuperAdmin) return;
+    this.userForPermissions = user;
+  }
+
+  closePermissions(): void {
+    this.userForPermissions = null;
+  }
+
+  get userForPermissionsLabel(): string {
+    if (!this.userForPermissions) return '';
+    return `${this.userForPermissions.prenom} ${this.userForPermissions.nom}`;
   }
 
   onStatutChange(user: Utilisateur, newStatut: Statut): void {

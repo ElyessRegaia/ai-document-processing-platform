@@ -1,110 +1,246 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { LucideDynamicIcon, LucideUpload, LucideSparkles, LucideExternalLink, LucideZap } from '@lucide/angular';
+import {
+  LucideDynamicIcon,
+  LucideUpload,
+  LucideSparkles
+} from '@lucide/angular';
 import { AuthService } from '../../core/services/auth.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+
+type StatKey =
+  | 'totalEmployees' | 'totalDocuments' | 'scannedToday' | 'ocrSuccess'
+  | 'pendingValidation' | 'missingDocs' | 'expired' | 'activeUsers';
+
+type Period = 'week' | 'month' | 'year';
 
 interface StatCard {
+  key: StatKey;
   label: string;
   value: string;
   delta: string;
   positive: boolean;
   icon: string;
-  color: 'indigo' | 'blue' | 'green' | 'amber' | 'orange' | 'red' | 'pink' | 'purple';
-  roles: string[]; // which roles see this card
+  color: 'blue' | 'purple' | 'green' | 'amber' | 'red' | 'indigo';
+  available: boolean;
 }
 
 interface RecentDocument {
   name: string;
-  person: string;
-  size: string;
-  version: string;
-  status: 'Approved' | 'Pending' | 'Expired';
+  meta: string;
+  status: 'expired' | 'valid' | 'pending' | null;
 }
 
 interface ActivityItem {
-  text: string;
+  actor: string;
+  action: string;
+  subject: string;
   time: string;
 }
 
-interface QuickAction {
+interface MonthlyData {
+  month: string;
+  documents: number;
+}
+
+interface TypeDistributionItem {
   label: string;
-  icon: string;
-  color: 'blue' | 'purple' | 'green' | 'orange';
-  route: string;
-  roles: string[]; // which roles see this action
+  value: number;
+  color: string;
+}
+
+interface PeriodSeries {
+  labels: string[];
+  uploads: number[];
+  ocr: number[];
 }
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, LucideDynamicIcon, LucideUpload, LucideSparkles, LucideExternalLink, LucideZap],
+  imports: [CommonModule, LucideDynamicIcon, LucideUpload, LucideSparkles],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent implements OnInit {
   private router = inject(Router);
+  private dashboardService = inject(DashboardService);
 
   constructor(public auth: AuthService) {}
 
-  chartRange: 'week' | 'month' | 'year' = 'week';
+  loadingStats = false;
+  statsErrorMessage = '';
 
-  /**
-   * Only cards backed by a real data concept in the schema are kept.
-   * "Validation en attente", "Expirés" and "Documents manquants" were removed —
-   * there's no approval-status or expiration column on `documents` yet, so
-   * those would only ever show a fake, permanent 0.
-   */
-  private allStats: StatCard[] = [
-    { label: 'Total employés', value: '0', delta: '0 % vs la semaine dernière', positive: true, icon: 'users', color: 'blue', roles: ['SUPER_ADMIN', 'RH'] },
-    { label: 'Total documents', value: '0', delta: '0 % vs la semaine dernière', positive: true, icon: 'file-text', color: 'purple', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-    { label: 'Numérisés aujourd’hui', value: '0', delta: '0 % vs la semaine dernière', positive: true, icon: 'scan-line', color: 'green', roles: ['SUPER_ADMIN', 'RH'] },
-    { label: 'Réussite OCR', value: '0%', delta: '0 % vs la semaine dernière', positive: true, icon: 'circle-check-big', color: 'green', roles: ['SUPER_ADMIN', 'RH'] },
-    { label: 'Utilisateurs actifs', value: '0', delta: '0 % vs la semaine dernière', positive: true, icon: 'user-check', color: 'indigo', roles: ['SUPER_ADMIN'] }
+  // ---- Stat cards: backed by real DashboardService.getStats() ----
+  stats: StatCard[] = [
+    { key: 'totalEmployees',    label: 'Employés total',        value: '0', delta: '',                positive: true,  icon: 'users',            color: 'blue',   available: true },
+    { key: 'totalDocuments',    label: 'Documents total',       value: '0', delta: '',                positive: true,  icon: 'file-text',        color: 'purple', available: true },
+    { key: 'scannedToday',      label: "Numérisé aujourd'hui",  value: '0', delta: '',                positive: true,  icon: 'scan-line',        color: 'green',  available: true },
+    { key: 'ocrSuccess',        label: 'Succès OCR',            value: '0', delta: '',                positive: true,  icon: 'circle-check-big', color: 'green',  available: true },
+    { key: 'pendingValidation', label: 'En attente',            value: '0', delta: '',                positive: false, icon: 'clock',            color: 'amber',  available: true },
+    { key: 'missingDocs',       label: 'Documents manquants',   value: '0', delta: '',                positive: false, icon: 'triangle-alert',   color: 'red',    available: true },
+    { key: 'expired',           label: 'Expiré',                value: '0', delta: '',                positive: false, icon: 'timer',            color: 'red',    available: true },
+    { key: 'activeUsers',       label: 'Utilisateurs actifs',   value: '0', delta: '',                positive: true,  icon: 'user-check',       color: 'indigo', available: true }
   ];
 
-  stats: StatCard[] = [];
+  // ---- The rest below has no backend endpoint yet. ----
+  // TODO(backend): replace with real data once these endpoints exist:
+  //   - GET /api/dashboard/recent-documents
+  //   - GET /api/dashboard/activity-feed
+  //   - GET /api/dashboard/type-distribution
+  //   - GET /api/dashboard/uploads-ocr-series?period=week|month|year
+  //   - GET /api/dashboard/monthly-documents
+  // Until then everything renders as empty / zero — never invented numbers.
 
-  recentDocuments: RecentDocument[] = [
-    { name: 'Contrat de travail — Ahmed Ben Salem.pdf', person: 'Ahmed Ben Salem', size: '0.4 MB', version: 'v1', status: 'Approved' },
-    { name: 'Carte d’identité — Sara Mansour.pdf', person: 'Sara Mansour', size: '0.6 MB', version: 'v2', status: 'Approved' },
-    { name: 'Passeport — Ali Gharbi.pdf', person: 'Ali Gharbi', size: '0.7 MB', version: 'v3', status: 'Pending' },
-    { name: 'Diplôme — Mona Hamdi.pdf', person: 'Mona Hamdi', size: '0.9 MB', version: 'v1', status: 'Approved' },
-    { name: 'Certificat de formation — Youssef Jaziri.pdf', person: 'Youssef Jaziri', size: '1.1 MB', version: 'v2', status: 'Expired' }
+  recentDocuments: RecentDocument[] = [];
+  activityFeed: ActivityItem[] = [];
+
+  typeDistribution: TypeDistributionItem[] = [
+    { label: 'Contrats', value: 0, color: '#3b82f6' },
+    { label: 'Pièces d’identité', value: 0, color: '#8b5cf6' },
+    { label: 'Diplômes', value: 0, color: '#16a34a' },
+    { label: 'Médical', value: 0, color: '#f59e0b' },
+    { label: 'Autres', value: 0, color: '#ef4444' }
   ];
 
-  recentActivity: ActivityItem[] = [
-    { text: 'Sara Trabelsi a importé le contrat de travail', time: 'il y a 2 min' },
-    { text: 'Le système OCR a traité le passeport — Ahmed B.', time: 'il y a 5 min' },
-    { text: 'Karim G. a validé le diplôme — Mona J.', time: 'il y a 12 min' },
-    { text: 'Nour K. a partagé un certificat de formation', time: 'il y a 2 h' },
-    { text: 'L’assistant IA a répondu à une question sur la date d’embauche d’Ali', time: 'il y a 3 h' }
+  activePeriod: Period = 'week';
+
+  periodData: Record<Period, PeriodSeries> = {
+    week: {
+      labels: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+      uploads: [0, 0, 0, 0, 0, 0, 0],
+      ocr: [0, 0, 0, 0, 0, 0, 0]
+    },
+    month: {
+      labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+      uploads: new Array(12).fill(0),
+      ocr: new Array(12).fill(0)
+    },
+    year: {
+      labels: this.buildYearLabels(),
+      uploads: new Array(5).fill(0),
+      ocr: new Array(5).fill(0)
+    }
+  };
+
+  monthlyData: MonthlyData[] = [
+    { month: 'Jan', documents: 0 },
+    { month: 'Fév', documents: 0 },
+    { month: 'Mar', documents: 0 },
+    { month: 'Avr', documents: 0 },
+    { month: 'Mai', documents: 0 },
+    { month: 'Jun', documents: 0 },
+    { month: 'Jul', documents: 0 }
   ];
 
-  private allQuickActions: QuickAction[] = [
-    { label: 'Importer un document', icon: 'upload', color: 'blue', route: '/upload', roles: ['SUPER_ADMIN', 'RH'] },
-    { label: 'Lancer l’OCR', icon: 'scan-line', color: 'purple', route: '/ocr', roles: ['SUPER_ADMIN', 'RH'] },
-    { label: 'Demander à l’assistant IA', icon: 'sparkles', color: 'green', route: '/chat', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-    { label: 'Ajouter un utilisateur', icon: 'users', color: 'orange', route: '/users', roles: ['SUPER_ADMIN'] }
-  ];
-
-  quickActions: QuickAction[] = [];
+  private buildYearLabels(): string[] {
+    const current = new Date().getFullYear();
+    return [4, 3, 2, 1, 0].map((offset) => String(current - offset));
+  }
 
   ngOnInit(): void {
-    const role = this.auth.currentUser()?.role;
-    this.stats = this.allStats.filter(s => !role || s.roles.includes(role));
-    this.quickActions = this.allQuickActions.filter(a => !role || a.roles.includes(role));
+    this.loadStats();
   }
 
-  setChartRange(range: 'week' | 'month' | 'year'): void {
-    this.chartRange = range;
-  }
+  private loadStats(): void {
+    this.loadingStats = true;
+    this.statsErrorMessage = '';
+    this.dashboardService.getStats().subscribe({
+      next: (data) => {
+        const mapping: Partial<Record<StatKey, number>> = {
+          totalEmployees: data.totalEmployees,
+          totalDocuments: data.totalDocuments,
+          scannedToday: data.scannedToday,
+          ocrSuccess: data.ocrSuccess,
+          pendingValidation: data.pendingValidation,
+          missingDocs: data.missingDocs,
+          expired: data.expired,
+          activeUsers: data.activeEmployees
+        };
 
-  statusClass(status: RecentDocument['status']): string {
-    return status.toLowerCase();
+        this.stats.forEach((stat) => {
+          const value = mapping[stat.key];
+          if (typeof value === 'number') {
+            stat.value = String(value);
+            stat.available = true;
+            stat.delta = value > 0 ? '+ ' + value : '0';
+            stat.positive = stat.key !== 'pendingValidation' && stat.key !== 'missingDocs' && stat.key !== 'expired';
+          }
+        });
+
+        this.loadingStats = false;
+      },
+      error: (err) => {
+        this.statsErrorMessage = 'Impossible de charger les statistiques du tableau de bord.';
+        this.loadingStats = false;
+        console.error('Dashboard stats error:', err);
+      }
+    });
   }
 
   goTo(route: string): void {
     this.router.navigate([route]);
+  }
+
+  setPeriod(period: Period): void {
+    this.activePeriod = period;
+  }
+
+  get currentSeries(): PeriodSeries {
+    return this.periodData[this.activePeriod];
+  }
+
+  // ---- Chart helpers (no data invented — just safe math on whatever is present) ----
+
+  getBarHeight(value: number, max: number = 450): number {
+    return max ? (value / max) * 100 : 0;
+  }
+
+  getMonthlyValues(): number[] {
+    return this.monthlyData.map((d) => d.documents);
+  }
+
+  getTypeDistributionTotal(): number {
+    return this.typeDistribution.reduce((sum, item) => sum + item.value, 0);
+  }
+
+  getTypeShare(value: number): string {
+    const total = this.getTypeDistributionTotal();
+    return total ? `${Math.round((value / total) * 100)}%` : '0%';
+  }
+
+  getDonutGradient(items: TypeDistributionItem[]): string {
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    if (!total) {
+      return '#e5e7eb';
+    }
+    let cumulative = 0;
+    const stops = items.map((item) => {
+      const start = (cumulative / total) * 100;
+      cumulative += item.value;
+      const end = (cumulative / total) * 100;
+      return `${item.color} ${start}% ${end}%`;
+    });
+    return `conic-gradient(${stops.join(', ')})`;
+  }
+
+  getLinePoints(values: number[], width: number = 700, height: number = 200): string {
+    if (!values.length) {
+      return '';
+    }
+    const max = Math.max(...values, 1);
+    const step = values.length > 1 ? width / (values.length - 1) : 0;
+    return values
+      .map((v, i) => `${(i * step).toFixed(1)},${(height - (v / max) * height).toFixed(1)}`)
+      .join(' ');
+  }
+
+  getAreaPath(values: number[], width: number = 700, height: number = 200): string {
+    if (!values.length) {
+      return '';
+    }
+    const points = this.getLinePoints(values, width, height);
+    return `M0,${height} L${points} L${width},${height} Z`;
   }
 }

@@ -40,7 +40,6 @@ export class SidebarComponent implements OnInit {
       label: 'Vue d’ensemble',
       items: [
         { label: 'Tableau de bord', icon: 'layout-dashboard', route: '/dashboard', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-        { label: 'Rapports', icon: 'bar-chart-2', route: '/reports', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION'] }
       ]
     },
     {
@@ -49,7 +48,6 @@ export class SidebarComponent implements OnInit {
         { label: 'Utilisateurs', icon: 'user-cog', route: '/users', roles: ['SUPER_ADMIN', 'RH'] },
         { label: 'Employés', icon: 'users', route: '/employees', roles: ['SUPER_ADMIN', 'RH'] },
         { label: 'Dossiers employés', icon: 'folder-open', route: '/employee-files', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-        { label: 'Classes', icon: 'graduation-cap', route: '/classes', roles: ['SUPER_ADMIN', 'RH'] }
       ]
     },
     {
@@ -72,7 +70,6 @@ export class SidebarComponent implements OnInit {
       items: [
         { label: 'Notifications', icon: 'bell', route: '/notifications', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
         { label: 'Journaux d’audit', icon: 'scroll-text', route: '/audit-logs', roles: ['SUPER_ADMIN', 'RH'] },
-        { label: 'Paramètres', icon: 'settings', route: '/settings', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
         { label: 'Aide et support', icon: 'circle-help', route: '/help', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
       ]
     }
