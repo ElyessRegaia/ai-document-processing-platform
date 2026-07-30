@@ -11,6 +11,110 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { DossierService } from '../../core/services/dossier.service';
 
+type UploadMode = 'AI' | 'MANUAL';
+type ManualInputType = 'text' | 'date' | 'number' | 'textarea' | 'select';
+
+interface ManualFieldDefinition {
+  key: string;
+  label: string;
+  type: ManualInputType;
+  required?: boolean;
+  placeholder?: string;
+  options?: Array<{ value: string; label: string }>;
+}
+
+const COMMON_MANUAL_FIELDS: ManualFieldDefinition[] = [
+  {
+    key: 'date_document',
+    label: 'Date du document',
+    type: 'date',
+    required: true
+  },
+  {
+    key: 'reference',
+    label: 'Référence',
+    type: 'select',
+    options: [
+      { value: 'INTERNE', label: 'Interne' },
+      { value: 'EXTERNE', label: 'Externe' }
+    ]
+  }
+];
+
+const MANUAL_FIELDS_BY_TYPE: Record<string, ManualFieldDefinition[]> = {
+  CONTRAT: [
+    {
+      key: 'type_contrat',
+      label: 'Type de contrat',
+      type: 'select',
+      required: true,
+      options: [
+        { value: 'CDI', label: 'CDI' },
+        { value: 'CDD', label: 'CDD' },
+        { value: 'AVENANT', label: 'Avenant' },
+        { value: 'STAGE', label: 'Stage' },
+        { value: 'SIVP', label: 'SIVP' }
+      ]
+    },
+    { key: 'poste', label: 'Poste', type: 'text', required: true },
+    { key: 'date_effet', label: 'Date d’effet', type: 'date', required: true },
+    { key: 'date_fin', label: 'Date de fin', type: 'date' },
+    { key: 'salaire_brut', label: 'Salaire brut', type: 'number' }
+  ],
+  BULLETIN_PAIE: [
+    { key: 'periode', label: 'Période de paie', type: 'text', required: true, placeholder: 'Ex. juillet 2026' },
+    { key: 'salaire_brut', label: 'Salaire brut', type: 'number' },
+    { key: 'salaire_net', label: 'Salaire net', type: 'number', required: true }
+  ],
+  DISCIPLINAIRE: [
+    {
+      key: 'nature_sanction',
+      label: 'Nature du document',
+      type: 'select',
+      required: true,
+      options: [
+        { value: 'AVERTISSEMENT', label: 'Avertissement' },
+        { value: 'BLAME', label: 'Blâme' },
+        { value: 'MISE_A_PIED', label: 'Mise à pied' },
+        { value: 'SUSPENSION', label: 'Suspension' },
+        { value: 'MISE_EN_DEMEURE', label: 'Mise en demeure' },
+        {
+          value: 'QUESTIONNAIRE_DISCIPLINAIRE',
+          label: 'Questionnaire disciplinaire'
+        }
+      ]
+    },
+    { key: 'date_fait', label: 'Date des faits', type: 'date' },
+    { key: 'date_effet', label: 'Date d’effet', type: 'date' },
+    { key: 'motif', label: 'Motif', type: 'textarea', required: true }
+  ],
+  EVALUATION: [
+    { key: 'periode_evaluation', label: 'Période évaluée', type: 'text', required: true },
+    { key: 'evaluateur', label: 'Évaluateur', type: 'text', required: true },
+    { key: 'note', label: 'Note', type: 'number' },
+    { key: 'commentaire', label: 'Commentaire', type: 'textarea' }
+  ],
+  PIECE_ADMIN: [
+    {
+      key: 'nature_piece',
+      label: 'Nature de la pièce',
+      type: 'select',
+      required: true,
+      options: [
+        { value: 'ATTESTATION_TRAVAIL', label: 'Attestation de travail' },
+        { value: 'CIN', label: 'Carte d’identité nationale' },
+        { value: 'DIPLOME', label: 'Diplôme' },
+        { value: 'RIB', label: 'RIB' },
+        { value: 'CERTIFICAT_MEDICAL', label: 'Certificat médical' },
+        { value: 'AUTRE_PIECE', label: 'Autre pièce administrative' }
+      ]
+    },
+    { key: 'numero_piece', label: 'Numéro de la pièce', type: 'text' },
+    { key: 'date_emission', label: 'Date d’émission', type: 'date' },
+    { key: 'date_expiration', label: 'Date d’expiration', type: 'date' }
+  ]
+};
+
 @Component({
   selector: 'app-employee-file-detail',
   standalone: true,
@@ -23,6 +127,9 @@ export class EmployeeFileDetailComponent implements OnInit {
   documents: StoredDocument[] = [];
   documentTypes: DocumentType[] = [];
   selectedFile: File | null = null;
+  uploadMode: UploadMode = 'AI';
+  selectedTypeId: number | null = null;
+  manualValues: Record<string, string> = {};
   loading = true;
   uploading = false;
   busyDocumentId: number | null = null;
@@ -41,6 +148,33 @@ export class EmployeeFileDetailComponent implements OnInit {
     return ['SUPER_ADMIN', 'RH'].includes(
       this.authService.currentUser()?.role ?? ''
     );
+  }
+
+  get manualDocumentTypes(): DocumentType[] {
+    return this.documentTypes.filter(type => type.code !== 'A_CLASSER');
+  }
+
+  get selectedDocumentType(): DocumentType | null {
+    return this.documentTypes.find(
+      type => type.id === this.selectedTypeId
+    ) ?? null;
+  }
+
+  get manualFields(): ManualFieldDefinition[] {
+    const typeCode = this.selectedDocumentType?.code;
+    return [
+      ...COMMON_MANUAL_FIELDS,
+      ...(typeCode ? MANUAL_FIELDS_BY_TYPE[typeCode] ?? [] : [])
+    ];
+  }
+
+  get canSubmitUpload(): boolean {
+    if (!this.selectedFile || this.uploading) return false;
+    if (this.uploadMode === 'AI') return true;
+    if (this.selectedTypeId === null) return false;
+    return this.manualFields
+      .filter(field => field.required)
+      .every(field => this.manualValues[field.key]?.trim());
   }
 
   ngOnInit(): void {
@@ -82,15 +216,39 @@ export class EmployeeFileDetailComponent implements OnInit {
     this.successMessage = '';
   }
 
+  setUploadMode(mode: UploadMode): void {
+    if (this.uploading) return;
+    this.uploadMode = mode;
+    this.errorMessage = '';
+    this.successMessage = '';
+  }
+
+  manualTypeChanged(): void {
+    this.manualValues = {};
+    this.errorMessage = '';
+    this.successMessage = '';
+  }
+
   upload(): void {
-    if (!this.selectedFile || this.uploading) return;
+    if (!this.canSubmitUpload || !this.selectedFile) return;
     this.uploading = true;
     this.errorMessage = '';
     this.successMessage = '';
+
+    const manualFields = this.uploadMode === 'MANUAL'
+      ? Object.fromEntries(
+          Object.entries(this.manualValues)
+            .map(([key, value]) => [key, value.trim()])
+            .filter(([, value]) => value)
+        )
+      : null;
+
     this.dossierService.upload(
       this.dossierId,
       this.selectedFile,
-      null
+      this.uploadMode === 'MANUAL' ? 'MANUAL' : 'TARGETED_AI',
+      this.uploadMode === 'MANUAL' ? this.selectedTypeId : null,
+      manualFields
     ).subscribe({
       next: document => {
         this.documents = [document, ...this.documents];
@@ -104,9 +262,13 @@ export class EmployeeFileDetailComponent implements OnInit {
         if (this.fileInput) {
           this.fileInput.value = '';
         }
-        this.successMessage = document.statutTraitement === 'ANALYSE'
-          ? 'Document analysé. Vérifiez la proposition avant validation.'
-          : 'Document enregistré. L’analyse pourra être relancée.';
+        this.manualValues = {};
+        this.selectedTypeId = null;
+        this.successMessage = document.modeImport === 'MANUAL'
+          ? 'Document enregistré et validé manuellement dans ce dossier.'
+          : document.statutTraitement === 'ANALYSE'
+            ? 'Document analysé. Vérifiez la proposition ; le dossier employé restera inchangé.'
+            : 'Document enregistré dans ce dossier. L’analyse pourra être relancée.';
         this.uploading = false;
       },
       error: error => {
@@ -173,7 +335,7 @@ export class EmployeeFileDetailComponent implements OnInit {
         this.replaceDocument(updated);
         this.busyDocumentId = null;
         this.successMessage = decision === 'APPROUVER'
-          ? 'Proposition approuvée et classement appliqué.'
+          ? 'Proposition approuvée. Le document reste dans ce dossier employé.'
           : 'Proposition refusée. Le document reste à classer.';
       },
       error: error => {
@@ -211,6 +373,7 @@ export class EmployeeFileDetailComponent implements OnInit {
       A_ANALYSER: 'À analyser',
       EN_COURS: 'Analyse…',
       ANALYSE: 'Analysé',
+      MANUEL: 'Saisie manuelle',
       ERREUR: 'Erreur'
     } as Record<string, string>)[document.statutTraitement]
       ?? document.statutTraitement;

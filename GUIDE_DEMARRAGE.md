@@ -159,15 +159,29 @@ Pour enregistrer un document :
 
 1. ouvrir **Dossiers employés** ;
 2. rechercher l’employé puis cliquer sur **Ouvrir le dossier** ;
-3. sélectionner un fichier PDF, DOCX, PNG, JPG ou JPEG ;
-4. cliquer sur **Importer et analyser** ;
-5. vérifier le type, le dossier proposé et les scores ;
-6. cliquer sur **Approuver** ou **Refuser**.
+3. choisir **Analyse IA** ou **Saisie manuelle** ;
+4. sélectionner un fichier PDF, DOCX, PNG, JPG ou JPEG ;
+5. en mode IA, cliquer sur **Importer et analyser**, puis approuver ou
+   refuser la proposition ;
+6. en mode manuel, choisir le type, remplir les champs dynamiques puis cliquer
+   sur **Enregistrer et valider**.
+
+Un document ajouté depuis un dossier employé reste toujours attaché à cet
+employé, même si l’IA propose un autre rapprochement. La proposition est
+affichée comme information, mais elle ne déplace pas le document. La saisie
+manuelle est automatiquement validée et ne fait aucun appel au service IA.
+
+À l’inverse, la page globale **Importer des documents** utilise le matching IA.
+Après approbation RH, le document est classé dans le dossier proposé par le
+matricule ou, en son absence, par le nom et le prénom.
 
 Pour les DOCX, Spring transmet réellement le contenu à FastAPI. Le nom du
 fichier n’est pas utilisé comme décision de classification : un document nommé
 `blame01.docx` peut donc être reconnu comme une attestation si son texte
 correspond à une attestation.
+
+FastAPI retourne le texte complet pour son stockage dans `documents.texte_ocr`.
+Un aperçu séparé de 500 caractères reste utilisé dans les écrans d’analyse.
 
 PostgreSQL conserve les métadonnées dans la table `documents`. Le fichier
 physique est enregistré sous `storage\dossiers\...` avec un nom technique
@@ -198,7 +212,7 @@ Tests Python :
 Résultat attendu :
 
 ```text
-35 passed
+36 passed
 ```
 
 Tests Spring Boot :

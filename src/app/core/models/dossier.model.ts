@@ -23,8 +23,15 @@ export interface StoredDocument {
   dossierProposeId: number | null;
   dossierProposeMatricule: string | null;
   dossierProposeEmployeNom: string | null;
-  statutTraitement: 'A_ANALYSER' | 'EN_COURS' | 'ANALYSE' | 'ERREUR';
+  statutTraitement:
+    | 'A_ANALYSER'
+    | 'EN_COURS'
+    | 'ANALYSE'
+    | 'MANUEL'
+    | 'ERREUR';
   statutValidation: 'EN_ATTENTE' | 'APPROUVE' | 'REFUSE';
+  modeImport: 'SMART' | 'TARGETED_AI' | 'MANUAL';
+  champsManuels: string | null;
   scoreClassification: number | null;
   scoreCompletude: number | null;
   scoreMatching: number | null;
@@ -49,3 +56,5 @@ export interface DocumentType {
   libelle: string;
   description: string | null;
 }
+
+export type FolderImportMode = 'TARGETED_AI' | 'MANUAL';

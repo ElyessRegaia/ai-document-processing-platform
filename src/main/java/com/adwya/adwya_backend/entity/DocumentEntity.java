@@ -2,6 +2,8 @@ package com.adwya.adwya_backend.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -47,7 +49,7 @@ public class DocumentEntity {
     @Column(name = "taille_octets")
     private Long tailleOctets;
 
-    @Column(name = "texte_ocr")
+    @Column(name = "texte_ocr", columnDefinition = "TEXT")
     private String texteOcr;
 
     @Column(name = "type_document_propose", length = 50)
@@ -72,10 +74,17 @@ public class DocumentEntity {
     @Column(name = "score_matching", precision = 6, scale = 5)
     private BigDecimal scoreMatching;
 
-    @Column(name = "resultat_analyse")
+    @Column(name = "resultat_analyse", columnDefinition = "TEXT")
     private String resultatAnalyse;
 
-    @Column(name = "erreur_traitement")
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode_import", nullable = false, length = 20)
+    private DocumentImportMode modeImport = DocumentImportMode.SMART;
+
+    @Column(name = "champs_manuels", columnDefinition = "TEXT")
+    private String champsManuels;
+
+    @Column(name = "erreur_traitement", columnDefinition = "TEXT")
     private String erreurTraitement;
 
     @Column(name = "date_traitement")

@@ -28,6 +28,8 @@ public interface DossierService {
             Long dossierId,
             MultipartFile file,
             Long typeDocumentId,
+            String importMode,
+            String manualFields,
             String authenticatedEmail,
             String ipAddress
     );

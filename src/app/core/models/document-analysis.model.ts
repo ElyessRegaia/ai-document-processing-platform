@@ -37,6 +37,7 @@ export interface DocumentAnalysisResult {
     employee_matricule: string | null;
     employee_name: string | null;
   };
+  full_text: string;
   text_preview: string;
   status: 'pending_validation' | 'approved' | 'rejected';
 }

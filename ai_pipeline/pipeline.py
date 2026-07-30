@@ -54,6 +54,7 @@ def process_document_with_matching(file_path, employees_df):
         "classification": classification,
         "extracted_fields": extracted_fields,
         "matching": matching,
+        "full_text": cleaned,
         "text_preview": cleaned[:500],
         # La décision finale appartient toujours à un utilisateur RH.
         "status": validation["status"],

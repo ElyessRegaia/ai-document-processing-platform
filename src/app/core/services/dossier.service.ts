@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   DocumentType,
   Dossier,
+  FolderImportMode,
   StoredDocument
 } from '../models/dossier.model';
 import { Page } from '../models/user.model';
@@ -74,12 +75,18 @@ export class DossierService {
   upload(
     dossierId: number,
     file: File,
-    typeDocumentId: number | null
+    importMode: FolderImportMode,
+    typeDocumentId: number | null = null,
+    manualFields: Record<string, string> | null = null
   ): Observable<StoredDocument> {
     const formData = new FormData();
     formData.append('file', file, file.name);
+    formData.append('importMode', importMode);
     if (typeDocumentId !== null) {
       formData.append('typeDocumentId', String(typeDocumentId));
+    }
+    if (manualFields !== null) {
+      formData.append('manualFields', JSON.stringify(manualFields));
     }
 
     return this.http.post<StoredDocument>(

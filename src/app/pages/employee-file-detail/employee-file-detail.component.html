@@ -60,15 +60,90 @@
       <div class="section-heading">
         <div>
           <h2>Ajouter un document</h2>
-          <p>
+          <p *ngIf="uploadMode === 'AI'">
             L’IA lit le contenu et propose un classement. La validation finale
-            reste toujours manuelle.
+            reste manuelle et le dossier de cet employé ne sera jamais modifié.
+          </p>
+          <p *ngIf="uploadMode === 'MANUAL'">
+            Choisissez le type, renseignez les champs puis ajoutez le fichier.
+            Le document sera validé automatiquement dans ce dossier.
           </p>
         </div>
-        <span class="ai-badge">
-          <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path><circle cx="12" cy="12" r="4"></circle></svg>
-          Analyse IA
-        </span>
+        <div class="mode-switch" role="group" aria-label="Mode d’import">
+          <button
+            type="button"
+            [class.active]="uploadMode === 'AI'"
+            (click)="setUploadMode('AI')"
+          >
+            <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path><circle cx="12" cy="12" r="4"></circle></svg>
+            Analyse IA
+          </button>
+          <button
+            type="button"
+            [class.active]="uploadMode === 'MANUAL'"
+            (click)="setUploadMode('MANUAL')"
+          >
+            <svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4zM12.5 7.5l4 4"></path></svg>
+            Saisie manuelle
+          </button>
+        </div>
+      </div>
+
+      <div class="manual-form" *ngIf="uploadMode === 'MANUAL'">
+        <label class="form-field type-field">
+          <span>Type de document <strong>*</strong></span>
+          <select
+            [(ngModel)]="selectedTypeId"
+            (ngModelChange)="manualTypeChanged()"
+          >
+            <option [ngValue]="null">Sélectionner un type</option>
+            <option
+              *ngFor="let type of manualDocumentTypes"
+              [ngValue]="type.id"
+            >
+              {{ type.libelle }}
+            </option>
+          </select>
+        </label>
+
+        <ng-container *ngIf="selectedDocumentType">
+          <label
+            class="form-field"
+            *ngFor="let field of manualFields"
+            [class.wide]="field.type === 'textarea'"
+          >
+            <span>
+              {{ field.label }}
+              <strong *ngIf="field.required">*</strong>
+            </span>
+            <ng-container [ngSwitch]="field.type">
+              <select
+                *ngSwitchCase="'select'"
+                [(ngModel)]="manualValues[field.key]"
+              >
+                <option value="">Sélectionner</option>
+                <option
+                  *ngFor="let option of field.options || []"
+                  [value]="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+              <textarea
+                *ngSwitchCase="'textarea'"
+                rows="3"
+                [(ngModel)]="manualValues[field.key]"
+                [placeholder]="field.placeholder || ''"
+              ></textarea>
+              <input
+                *ngSwitchDefault
+                [type]="field.type"
+                [(ngModel)]="manualValues[field.key]"
+                [placeholder]="field.placeholder || ''"
+              />
+            </ng-container>
+          </label>
+        </ng-container>
       </div>
 
       <div class="upload-panel">
@@ -105,14 +180,18 @@
           class="import-button"
           type="button"
           (click)="upload()"
-          [disabled]="!selectedFile || uploading"
+          [disabled]="!canSubmitUpload"
         >
           <svg *ngIf="!uploading" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 16V4m0 0L7 9m5-5 5 5"></path>
             <path d="M5 14v5h14v-5"></path>
           </svg>
           <span class="spinner" *ngIf="uploading"></span>
-          {{ uploading ? 'Analyse en cours...' : 'Importer et analyser' }}
+          {{
+            uploading
+              ? (uploadMode === 'AI' ? 'Analyse en cours...' : 'Enregistrement...')
+              : (uploadMode === 'AI' ? 'Importer et analyser' : 'Enregistrer et valider')
+          }}
         </button>
       </div>
     </section>
@@ -182,7 +261,7 @@
                     <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"></path></svg>
                   </button>
                   <button
-                    *ngIf="canWrite && document.statutTraitement !== 'ANALYSE'"
+                    *ngIf="canWrite && document.statutTraitement !== 'ANALYSE' && document.modeImport !== 'MANUAL'"
                     type="button"
                     title="Analyser"
                     (click)="analyze(document)"

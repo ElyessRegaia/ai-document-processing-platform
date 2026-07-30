@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -59,15 +58,21 @@ public class DossierController {
     )
     public ResponseEntity<DocumentResponseDto> importDocument(
             @PathVariable Long dossierId,
-            @RequestPart("file") MultipartFile file,
-            @RequestPart(value = "typeDocumentId", required = false)
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "typeDocumentId", required = false)
             Long typeDocumentId,
+            @RequestParam(value = "importMode", required = false)
+            String importMode,
+            @RequestParam(value = "manualFields", required = false)
+            String manualFields,
             Authentication authentication,
             HttpServletRequest request) {
         DocumentResponseDto response = dossierService.importDocument(
                 dossierId,
                 file,
                 typeDocumentId,
+                importMode,
+                manualFields,
                 authentication.getName(),
                 request.getRemoteAddr()
         );

@@ -4,6 +4,7 @@ import com.adwya.adwya_backend.dto.DocumentResponseDto;
 import com.adwya.adwya_backend.dto.DossierResponseDto;
 import com.adwya.adwya_backend.dto.TypeDocumentResponseDto;
 import com.adwya.adwya_backend.entity.DocumentEntity;
+import com.adwya.adwya_backend.entity.DocumentImportMode;
 import com.adwya.adwya_backend.entity.Dossier;
 import com.adwya.adwya_backend.entity.JournalAudit;
 import com.adwya.adwya_backend.entity.TypeDocument;
@@ -42,6 +43,7 @@ import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 @Service
@@ -55,6 +57,46 @@ public class DossierServiceImpl implements DossierService {
             "jpeg", "image/jpeg"
     );
 
+    private static final Map<String, List<String>> REQUIRED_MANUAL_FIELDS =
+            Map.of(
+                    "CONTRAT",
+                    List.of("date_document", "type_contrat", "poste", "date_effet"),
+                    "BULLETIN_PAIE",
+                    List.of("date_document", "periode", "salaire_net"),
+                    "DISCIPLINAIRE",
+                    List.of("date_document", "nature_sanction", "motif"),
+                    "EVALUATION",
+                    List.of("date_document", "periode_evaluation", "evaluateur"),
+                    "PIECE_ADMIN",
+                    List.of("date_document", "nature_piece")
+            );
+
+    private static final Map<String, List<String>> ALLOWED_MANUAL_VALUES =
+            Map.of(
+                    "reference",
+                    List.of("INTERNE", "EXTERNE"),
+                    "type_contrat",
+                    List.of("CDI", "CDD", "AVENANT", "STAGE", "SIVP"),
+                    "nature_sanction",
+                    List.of(
+                            "AVERTISSEMENT",
+                            "BLAME",
+                            "MISE_A_PIED",
+                            "SUSPENSION",
+                            "MISE_EN_DEMEURE",
+                            "QUESTIONNAIRE_DISCIPLINAIRE"
+                    ),
+                    "nature_piece",
+                    List.of(
+                            "ATTESTATION_TRAVAIL",
+                            "CIN",
+                            "DIPLOME",
+                            "RIB",
+                            "CERTIFICAT_MEDICAL",
+                            "AUTRE_PIECE"
+                    )
+            );
+
     private final DossierRepository dossierRepository;
     private final DocumentRepository documentRepository;
     private final TypeDocumentRepository typeDocumentRepository;
@@ -62,6 +104,7 @@ public class DossierServiceImpl implements DossierService {
     private final JournalAuditRepository journalAuditRepository;
     private final StorageService storageService;
     private final DocumentAnalysisService documentAnalysisService;
+    private final ObjectMapper objectMapper;
 
     public DossierServiceImpl(
             DossierRepository dossierRepository,
@@ -70,7 +113,8 @@ public class DossierServiceImpl implements DossierService {
             UtilisateurRepository utilisateurRepository,
             JournalAuditRepository journalAuditRepository,
             StorageService storageService,
-            DocumentAnalysisService documentAnalysisService) {
+            DocumentAnalysisService documentAnalysisService,
+            ObjectMapper objectMapper) {
         this.dossierRepository = dossierRepository;
         this.documentRepository = documentRepository;
         this.typeDocumentRepository = typeDocumentRepository;
@@ -78,6 +122,7 @@ public class DossierServiceImpl implements DossierService {
         this.journalAuditRepository = journalAuditRepository;
         this.storageService = storageService;
         this.documentAnalysisService = documentAnalysisService;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -132,19 +177,42 @@ public class DossierServiceImpl implements DossierService {
             Long dossierId,
             MultipartFile file,
             Long typeDocumentId,
+            String importMode,
+            String manualFields,
             String authenticatedEmail,
             String ipAddress) {
         Dossier dossier = findDossier(dossierId);
         Utilisateur user = findAuthenticatedUser(authenticatedEmail);
         ValidatedFile validated = validateFile(file);
+        DocumentImportMode mode = resolveFolderImportMode(importMode);
+        TypeDocument selectedType = mode == DocumentImportMode.MANUAL
+                ? resolveManualType(typeDocumentId)
+                : resolveType(null);
+        String normalizedManualFields = mode == DocumentImportMode.MANUAL
+                ? validateManualFields(manualFields, selectedType)
+                : null;
         DocumentEntity document = persistDocument(
                 dossier,
                 validated,
                 user,
-                ipAddress
+                ipAddress,
+                mode,
+                selectedType
         );
 
-        if ("docx".equals(validated.extension())) {
+        if (mode == DocumentImportMode.MANUAL) {
+            applyManualEntry(document, normalizedManualFields, user);
+            documentRepository.save(document);
+            audit(
+                    user,
+                    "VALIDATION_MANUELLE_DOCUMENT",
+                    "DOCUMENT",
+                    document.getId(),
+                    "Saisie manuelle validée dans le dossier "
+                            + dossier.getMatricule(),
+                    ipAddress
+            );
+        } else if ("docx".equals(validated.extension())) {
             analyzeAndApply(document, validated.content(), user, ipAddress);
         }
 
@@ -190,7 +258,9 @@ public class DossierServiceImpl implements DossierService {
                     matchedDossier.get(),
                     validated,
                     user,
-                    ipAddress
+                    ipAddress,
+                    DocumentImportMode.SMART,
+                    resolveType(null)
             );
             applyAnalysis(document, result);
             documentRepository.save(document);
@@ -230,6 +300,11 @@ public class DossierServiceImpl implements DossierService {
             String ipAddress) {
         DocumentEntity document = findDocument(documentId);
         Utilisateur user = findAuthenticatedUser(authenticatedEmail);
+        if (document.getModeImport() == DocumentImportMode.MANUAL) {
+            throw new InvalidDocumentException(
+                    "Un document saisi manuellement est déjà validé"
+            );
+        }
         if (!"docx".equalsIgnoreCase(document.getFormat())) {
             throw new InvalidDocumentException(
                     "L'analyse intelligente est actuellement disponible pour les fichiers DOCX"
@@ -280,7 +355,8 @@ public class DossierServiceImpl implements DossierService {
             document.setTypeDocument(resolveFinalType(
                     document.getTypeDocumentPropose()
             ));
-            if (document.getDossierPropose() != null) {
+            if (document.getModeImport() == DocumentImportMode.SMART
+                    && document.getDossierPropose() != null) {
                 document.setDossier(document.getDossierPropose());
             }
             document.setStatutValidation("APPROUVE");
@@ -351,11 +427,14 @@ public class DossierServiceImpl implements DossierService {
             Dossier dossier,
             ValidatedFile validated,
             Utilisateur user,
-            String ipAddress) {
+            String ipAddress,
+            DocumentImportMode importMode,
+            TypeDocument typeDocument) {
         LocalDateTime now = LocalDateTime.now();
         DocumentEntity document = new DocumentEntity();
         document.setDossier(dossier);
-        document.setTypeDocument(resolveType(null));
+        document.setTypeDocument(typeDocument);
+        document.setModeImport(importMode);
         document.setNomFichier(validated.safeName());
         document.setCheminStockage("PENDING");
         document.setFormat(validated.extension());
@@ -382,7 +461,8 @@ public class DossierServiceImpl implements DossierService {
                 "DOCUMENT",
                 document.getId(),
                 "Import de " + validated.safeName()
-                        + " dans le dossier " + dossier.getMatricule(),
+                        + " dans le dossier " + dossier.getMatricule()
+                        + " (" + importMode.name() + ")",
                 ipAddress
         );
         return document;
@@ -457,13 +537,135 @@ public class DossierServiceImpl implements DossierService {
                                 .orElse(null)
                         : null
         );
-        document.setTexteOcr(result.path("text_preview").asText(""));
+        String fullText = result.path("full_text").asText("");
+        document.setTexteOcr(
+                StringUtils.hasText(fullText)
+                        ? fullText
+                        : result.path("text_preview").asText("")
+        );
         document.setResultatAnalyse(result.toString());
         document.setStatutTraitement("ANALYSE");
         document.setStatutValidation("EN_ATTENTE");
         document.setErreurTraitement(null);
         document.setDateTraitement(LocalDateTime.now());
         document.setDateMaj(LocalDateTime.now());
+    }
+
+    private void applyManualEntry(
+            DocumentEntity document,
+            String manualFields,
+            Utilisateur user) {
+        LocalDateTime now = LocalDateTime.now();
+        document.setChampsManuels(manualFields);
+        document.setResultatAnalyse(manualFields);
+        document.setDossierPropose(null);
+        document.setTypeDocumentPropose(null);
+        document.setScoreClassification(null);
+        document.setScoreCompletude(null);
+        document.setScoreMatching(null);
+        document.setStatutTraitement("MANUEL");
+        document.setStatutValidation("APPROUVE");
+        document.setValidePar(user);
+        document.setDateTraitement(now);
+        document.setDateValidation(now);
+        document.setDateMaj(now);
+        document.setErreurTraitement(null);
+    }
+
+    private String validateManualFields(
+            String manualFields,
+            TypeDocument typeDocument) {
+        if (!StringUtils.hasText(manualFields)) {
+            throw new InvalidDocumentException(
+                    "Les champs du formulaire manuel sont obligatoires"
+            );
+        }
+        if (manualFields.length() > 20_000) {
+            throw new InvalidDocumentException(
+                    "Les informations manuelles sont trop volumineuses"
+            );
+        }
+
+        try {
+            JsonNode fields = objectMapper.readTree(manualFields);
+            if (!fields.isObject() || fields.size() == 0) {
+                throw new InvalidDocumentException(
+                        "Les informations manuelles doivent être un objet non vide"
+                );
+            }
+            List<String> missingFields = REQUIRED_MANUAL_FIELDS
+                    .getOrDefault(
+                            typeDocument.getCode().toUpperCase(Locale.ROOT),
+                            List.of("date_document")
+                    )
+                    .stream()
+                    .filter(field -> !StringUtils.hasText(
+                            fields.path(field).asText("")
+                    ))
+                    .toList();
+            if (!missingFields.isEmpty()) {
+                throw new InvalidDocumentException(
+                        "Champs manuels obligatoires absents : "
+                                + String.join(", ", missingFields)
+                );
+            }
+            ALLOWED_MANUAL_VALUES.forEach((field, allowedValues) -> {
+                String value = fields.path(field).asText("").trim();
+                if (StringUtils.hasText(value)
+                        && !allowedValues.contains(
+                                value.toUpperCase(Locale.ROOT)
+                        )) {
+                    throw new InvalidDocumentException(
+                            "Valeur non autorisée pour " + field
+                    );
+                }
+            });
+        } catch (InvalidDocumentException error) {
+            throw error;
+        } catch (Exception error) {
+            throw new InvalidDocumentException(
+                    "Les informations manuelles ne sont pas un JSON valide"
+            );
+        }
+        return manualFields.trim();
+    }
+
+    private DocumentImportMode resolveFolderImportMode(String importMode) {
+        if (!StringUtils.hasText(importMode)) {
+            return DocumentImportMode.TARGETED_AI;
+        }
+
+        try {
+            DocumentImportMode mode = DocumentImportMode.valueOf(
+                    importMode.trim().toUpperCase(Locale.ROOT)
+            );
+            if (mode == DocumentImportMode.SMART) {
+                throw new InvalidDocumentException(
+                        "Le mode SMART est réservé à la page d'import global"
+                );
+            }
+            return mode;
+        } catch (IllegalArgumentException error) {
+            throw new InvalidDocumentException(
+                    "Mode d'import invalide : TARGETED_AI ou MANUAL attendu"
+            );
+        }
+    }
+
+    private TypeDocument resolveManualType(Long typeDocumentId) {
+        if (typeDocumentId == null) {
+            throw new InvalidDocumentException(
+                    "Le type de document est obligatoire en saisie manuelle"
+            );
+        }
+
+        TypeDocument type = resolveType(typeDocumentId);
+        if (!type.isActif() || "A_CLASSER".equalsIgnoreCase(type.getCode())) {
+            throw new InvalidDocumentException(
+                    "Le type sélectionné n'est pas disponible en saisie manuelle"
+            );
+        }
+        return type;
     }
 
     private TypeDocument resolveFinalType(String proposedType) {
@@ -689,6 +891,8 @@ public class DossierServiceImpl implements DossierService {
                 proposedFolder == null ? null : employeeName(proposedFolder),
                 document.getStatutTraitement(),
                 document.getStatutValidation(),
+                document.getModeImport().name(),
+                document.getChampsManuels(),
                 doubleValue(document.getScoreClassification()),
                 doubleValue(document.getScoreCompletude()),
                 doubleValue(document.getScoreMatching()),

@@ -192,24 +192,99 @@
   letter-spacing: -.015em;
 }
 
-.ai-badge {
+.mode-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-alt);
+}
+
+.mode-switch button {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 700;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 11.5px 'Inter', sans-serif;
+  cursor: pointer;
 }
 
-.ai-badge svg {
+.mode-switch button.active {
+  background: var(--surface);
+  box-shadow: 0 2px 7px rgb(20 22 43 / 9%);
+  color: var(--accent);
+}
+
+.mode-switch svg {
   width: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.manual-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.form-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.form-field.wide {
+  grid-column: 1 / -1;
+}
+
+.form-field > span {
+  color: #4e536c;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.form-field > span strong {
+  color: var(--danger);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  border: 1px solid #dfe2ee;
+  border-radius: 9px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font: 12.5px 'Inter', sans-serif;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: #9e97f3;
+  box-shadow: 0 0 0 3px rgb(91 79 229 / 10%);
 }
 
 .upload-panel {
@@ -474,6 +549,8 @@ td small,
 
 @media (max-width: 900px) {
   .information-grid { grid-template-columns: 1fr 1fr; }
+  .section-heading { flex-direction: column; }
+  .manual-form { grid-template-columns: 1fr 1fr; }
   .upload-panel { grid-template-columns: 1fr; }
   .import-button { min-height: 46px; }
 }
@@ -483,5 +560,8 @@ td small,
   .employee-card { align-items: flex-start; }
   .employee-identity { align-items: flex-start; }
   .information-grid { grid-template-columns: 1fr; }
+  .manual-form { grid-template-columns: 1fr; }
+  .mode-switch { width: 100%; }
+  .mode-switch button { flex: 1; justify-content: center; }
   .choose-button { display: none; }
 }

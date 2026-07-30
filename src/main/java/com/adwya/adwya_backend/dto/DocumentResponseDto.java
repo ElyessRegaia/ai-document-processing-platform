@@ -16,6 +16,8 @@ public record DocumentResponseDto(
         String dossierProposeEmployeNom,
         String statutTraitement,
         String statutValidation,
+        String modeImport,
+        String champsManuels,
         Double scoreClassification,
         Double scoreCompletude,
         Double scoreMatching,

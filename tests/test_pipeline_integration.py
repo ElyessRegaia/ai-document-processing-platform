@@ -58,6 +58,20 @@ def test_pipeline_matches_attestation_by_name_without_matricule(
     assert result["matching"]["employee_matricule"] == "0001"
 
 
+def test_pipeline_returns_full_text_and_keeps_preview_limited(
+    docx_factory,
+    employees_df,
+):
+    text = ATTESTATION_TEXT + ("Information complémentaire. " * 80)
+    file_path = docx_factory("attestation_longue.docx", text)
+
+    result = process_document_with_matching(str(file_path), employees_df)
+
+    assert len(result["full_text"]) > 500
+    assert len(result["text_preview"]) == 500
+    assert result["full_text"].startswith(result["text_preview"])
+
+
 def test_pipeline_classifies_misnamed_mise_a_pied_by_content(
     docx_factory,
     employees_df,
