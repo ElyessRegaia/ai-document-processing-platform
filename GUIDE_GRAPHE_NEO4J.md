@@ -205,18 +205,32 @@ RETURN label, total
 ORDER BY label;
 ```
 
-## 7. Ce qui reste pour obtenir le chatbot GraphRAG
+## 7. Assistant GraphRAG maintenant disponible
 
-Le graphe métier et sa synchronisation sont maintenant prêts. Les prochaines
-étapes du chatbot seront distinctes :
+Le chatbot GraphRAG est accessible dans **Assistant IA → Assistant GraphRAG**
+et depuis le mini-chat flottant des autres pages. Son traitement suit ce flux :
 
-1. transformer une question utilisateur en intention contrôlée ;
-2. exécuter des requêtes Cypher prédéfinies et sûres ;
-3. compléter le contexte avec les passages trouvés par pgvector ;
-4. transmettre uniquement ce contexte au LLM local Qwen ;
-5. produire une réponse avec les documents utilisés comme preuves ;
-6. appliquer les permissions de l'utilisateur connecté avant toute réponse.
+1. un routeur transforme la question en intention contrôlée ;
+2. Spring calcule les dossiers autorisés pour l'utilisateur connecté ;
+3. FastAPI exécute une requête Cypher prédéfinie, une recherche pgvector ou les
+   deux selon la question ;
+4. les questions générales utilisent un socle vérifié GED/RH/ADWYA/Kilani ;
+5. Qwen reformule uniquement les faits récupérés et cite `[S1]`, `[S2]`, etc. ;
+6. l'interface affiche les preuves et permet d'ouvrir le document ou le dossier.
 
-Le LLM ne devra pas accéder directement aux bases et ne devra pas générer du
-Cypher arbitraire sans validation. PostgreSQL, Neo4j et pgvector fourniront les
-faits ; Qwen servira à comprendre la question et à formuler la réponse.
+Exemples :
+
+```text
+Combien d'employés avons-nous ?
+Combien d'employés travaillent dans le service PM ?
+Quels documents manquent à l'employé 0074 ?
+Quels documents sont associés à Mariem Abbassi ?
+Qui doit reprendre son poste après une absence injustifiée ?
+Qu'est-ce qu'une GED ?
+Présente ADWYA et Kilani Groupe.
+```
+
+Le LLM n'accède jamais directement aux bases et ne génère pas de Cypher libre.
+PostgreSQL reste la source de vérité, Neo4j fournit les relations, pgvector les
+passages sémantiques et Qwen uniquement la formulation finale. Si Ollama est
+arrêté, une réponse factuelle déterministe reste disponible.

@@ -62,7 +62,7 @@ export class SidebarComponent implements OnInit {
       label: 'Assistant IA',
       items: [
         { label: 'Recherche IA', icon: 'search', route: '/ai-search', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] },
-        { label: 'Assistant de chat', icon: 'message-square', route: '/chat', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
+        { label: 'Assistant GraphRAG', icon: 'message-square', route: '/chat', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
       ]
     },
     {

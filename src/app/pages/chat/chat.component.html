@@ -1,4 +1,175 @@
-<section class="page">
-  <h2>Discussion</h2>
-  <p>Le contenu de la page de discussion apparaîtra ici.</p>
+<section class="assistant-page">
+  <div class="assistant-shell">
+    <aside class="guide-panel">
+      <div class="guide-heading">
+        <span class="guide-icon"><svg lucideSparkles [size]="19"></svg></span>
+        <div>
+          <h2>Suggestions</h2>
+          <p>Commencez avec un exemple.</p>
+        </div>
+      </div>
+
+      <button
+        *ngFor="let example of examples"
+        type="button"
+        class="example-card"
+        (click)="useExample(example.text)"
+        [disabled]="loading"
+      >
+        <span class="example-icon"><svg [lucideIcon]="example.icon" [size]="19"></svg></span>
+        <span>
+          <strong>{{ example.title }}</strong>
+          <small>{{ example.text }}</small>
+        </span>
+        <span class="arrow">›</span>
+      </button>
+
+      <div class="privacy-note">
+        <svg lucideLockKeyhole [size]="17"></svg>
+        <p><strong>Réponses autorisées</strong>Vous ne voyez que les dossiers auxquels votre compte a accès.</p>
+      </div>
+    </aside>
+
+    <main class="chat-panel">
+      <header class="chat-header">
+        <div class="chat-identity">
+          <span class="chat-logo"><svg lucideBot [size]="20"></svg></span>
+          <span>
+            <strong>Assistant ADWYA</strong>
+            <small>GraphRAG documentaire RH</small>
+          </span>
+        </div>
+        <div class="chat-status" [class.degraded]="!status?.ready">
+          <span class="status-dot"><svg lucideShieldCheck [size]="13"></svg></span>
+          <span>
+            <strong>{{ status?.ready ? 'Toutes les sources sont prêtes' : 'Mode partiellement disponible' }}</strong>
+            <small>
+              Neo4j · pgvector · Qwen {{ status?.ollama_available ? 'actif' : 'en mode factuel' }}
+            </small>
+          </span>
+        </div>
+      </header>
+
+      <div #conversation class="conversation" aria-live="polite">
+        <article
+          *ngFor="let message of messages; trackBy: trackMessage"
+          class="message"
+          [class.user-message]="message.role === 'user'"
+        >
+          <div class="avatar">
+            <svg *ngIf="message.role === 'assistant'; else userLabel" lucideBot [size]="19"></svg>
+            <ng-template #userLabel>Vous</ng-template>
+          </div>
+          <div class="message-body">
+            <div class="message-label">
+              {{ message.role === 'assistant' ? 'Assistant ADWYA' : 'Vous' }}
+            </div>
+            <p class="answer">{{ message.text }}</p>
+
+            <ng-container *ngIf="message.response as response">
+              <div class="reasoning-line">
+                <span class="method">{{ retrievalLabel(response.retrieval_mode) }}</span>
+                <span class="confidence" [attr.data-level]="response.confidence">
+                  {{ confidenceLabel(response) }}
+                </span>
+                <span>{{ response.generation_mode === 'OLLAMA' ? 'Reformulé par Qwen' : 'Réponse factuelle' }}</span>
+              </div>
+
+              <div *ngIf="response.sources.length" class="sources">
+                <h3>Sources utilisées <span>{{ response.sources.length }}</span></h3>
+                <div class="source-grid">
+                  <article *ngFor="let source of visibleSources(response)" class="source-card">
+                    <div class="employee-line">
+                      <span class="employee-avatar">{{ sourceInitials(source) }}</span>
+                      <span>
+                        <strong>{{ sourceOwner(source) }}</strong>
+                        <small *ngIf="source.matricule">Matricule {{ source.matricule }}</small>
+                      </span>
+                    </div>
+                    <div class="source-file">
+                      <span class="file-icon"><svg lucideFileText [size]="19"></svg></span>
+                      <span>
+                        <strong>{{ source.label }}</strong>
+                        <small>{{ sourceKind(source) }}</small>
+                      </span>
+                    </div>
+                    <p *ngIf="source.excerpt" class="excerpt">{{ source.excerpt }}</p>
+                    <div class="source-actions">
+                      <button
+                        *ngIf="source.document_id"
+                        type="button"
+                        (click)="openDocument(source)"
+                        [disabled]="openingDocumentId !== null"
+                      >
+                        <svg lucideExternalLink [size]="13"></svg>
+                        {{ openingDocumentId === source.document_id ? 'Ouverture…' : 'Ouvrir le document' }}
+                      </button>
+                      <a *ngIf="source.dossier_id" [routerLink]="['/employee-files', source.dossier_id]">
+                        <svg lucideFolderOpen [size]="13"></svg>
+                        Voir le dossier
+                      </a>
+                      <a *ngIf="source.url" [href]="source.url" target="_blank" rel="noopener">
+                        <svg lucideExternalLink [size]="13"></svg>
+                        Source officielle
+                      </a>
+                      <span class="source-id">{{ source.source_id }}</span>
+                    </div>
+                  </article>
+                </div>
+                <button
+                  *ngIf="response.sources.length > 4"
+                  type="button"
+                  class="toggle-sources"
+                  (click)="toggleSources(response)"
+                >
+                  {{ expandedResponses.has(response)
+                    ? 'Réduire les sources'
+                    : 'Afficher ' + (response.sources.length - 4) + ' source(s) supplémentaire(s)' }}
+                </button>
+              </div>
+
+              <div *ngIf="response.suggestions.length" class="suggestions">
+                <span>Continuer :</span>
+                <button
+                  *ngFor="let suggestion of response.suggestions"
+                  type="button"
+                  (click)="useExample(suggestion)"
+                  [disabled]="loading"
+                >{{ suggestion }}</button>
+              </div>
+
+              <p *ngIf="response.warning" class="warning">ⓘ {{ response.warning }}</p>
+            </ng-container>
+          </div>
+        </article>
+
+        <article *ngIf="loading" class="message loading-message">
+          <div class="avatar"><svg lucideBot [size]="19"></svg></div>
+          <div class="message-body">
+            <div class="message-label">Assistant ADWYA</div>
+            <div class="thinking"><span></span><span></span><span></span> Recherche dans vos sources…</div>
+          </div>
+        </article>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
+
+      <form class="composer" (ngSubmit)="send()">
+        <textarea
+          name="question"
+          [(ngModel)]="question"
+          rows="2"
+          maxlength="1000"
+          placeholder="Ex. Quels documents manquent à l’employé 0074 ?"
+          aria-label="Question pour l’assistant GraphRAG"
+          (keydown.enter)="onComposerKeydown($event)"
+        ></textarea>
+        <button type="submit" [disabled]="loading || question.trim().length < 3">
+          <span>{{ loading ? 'Analyse…' : 'Envoyer' }}</span>
+          <svg lucideSend [size]="17"></svg>
+        </button>
+        <small>Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</small>
+      </form>
+    </main>
+  </div>
 </section>

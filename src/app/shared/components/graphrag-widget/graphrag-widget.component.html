@@ -1,0 +1,63 @@
+<ng-container *ngIf="visible">
+  <section *ngIf="open" class="widget-panel" aria-label="Mini assistant GraphRAG">
+    <header>
+      <span class="bot-icon"><svg lucideBot [size]="20"></svg></span>
+      <span>
+        <strong>Assistant ADWYA</strong>
+        <small><i></i> GraphRAG disponible</small>
+      </span>
+      <button type="button" (click)="close()" aria-label="Fermer le mini assistant">
+        <svg lucideX [size]="18"></svg>
+      </button>
+    </header>
+
+    <div class="widget-messages">
+      <article *ngFor="let message of messages" [class.user]="message.role === 'user'">
+        <span *ngIf="message.role === 'assistant'" class="mini-avatar">
+          <svg lucideSparkles [size]="13"></svg>
+        </span>
+        <div>
+          <p>{{ message.text }}</p>
+          <small *ngIf="message.response as response">
+            {{ response.retrieval_mode === 'GRAPH' ? 'Graphe RH' : response.retrieval_mode === 'HYBRID' ? 'Graphe + contenu' : response.retrieval_mode === 'KNOWLEDGE' ? 'Connaissances vérifiées' : 'Contenu documentaire' }}
+            · {{ response.sources.length }} source(s)
+          </small>
+        </div>
+      </article>
+      <article *ngIf="loading">
+        <span class="mini-avatar"><svg lucideSparkles [size]="13"></svg></span>
+        <div class="dots"><i></i><i></i><i></i></div>
+      </article>
+    </div>
+
+    <p *ngIf="errorMessage" class="widget-error">{{ errorMessage }}</p>
+    <form (ngSubmit)="send()">
+      <textarea
+        name="widgetQuestion"
+        [(ngModel)]="question"
+        rows="2"
+        placeholder="Posez votre question…"
+        (keydown.enter)="onKeydown($event)"
+      ></textarea>
+      <button type="submit" [disabled]="loading || question.trim().length < 3" aria-label="Envoyer">
+        <svg lucideSend [size]="17"></svg>
+      </button>
+    </form>
+    <a routerLink="/chat" (click)="close()" class="open-full">
+      Ouvrir l’assistant complet <svg lucideExternalLink [size]="13"></svg>
+    </a>
+  </section>
+
+  <button
+    type="button"
+    class="assistant-launcher"
+    [class.open]="open"
+    (click)="toggle()"
+    aria-label="Ouvrir le mini assistant GraphRAG"
+  >
+    <svg lucideSparkles class="launcher-spark" [size]="14"></svg>
+    <svg *ngIf="!open; else closeIcon" lucideMessageCircle [size]="24"></svg>
+    <ng-template #closeIcon><svg lucideX [size]="24"></svg></ng-template>
+    <span>{{ open ? 'Fermer' : 'Assistant IA' }}</span>
+  </button>
+</ng-container>

@@ -1,7 +1,7 @@
 # Guide de démarrage ADWYA
 
-La base graphique Neo4j et sa synchronisation automatique sont expliquées
-séparément dans [GUIDE_GRAPHE_NEO4J.md](GUIDE_GRAPHE_NEO4J.md).
+La base graphique Neo4j, sa synchronisation automatique et l'assistant
+GraphRAG sont expliqués dans [GUIDE_GRAPHE_NEO4J.md](GUIDE_GRAPHE_NEO4J.md).
 
 Ce projet contient trois applications reliées entre elles :
 
@@ -9,7 +9,9 @@ Ce projet contient trois applications reliées entre elles :
 Angular :4200
     → Spring Boot :8082
         → FastAPI :8000
-        → PostgreSQL :5432
+            → PostgreSQL + pgvector :5432
+            → Neo4j :7687
+            → Ollama / Qwen :11434
 ```
 
 ## 1. Avant de commencer
@@ -32,6 +34,15 @@ storage\referentiels\personnel.xlsx
 ```
 
 ## 2. Lancer tout le projet
+
+Démarrer d'abord le conteneur Neo4j depuis Docker Desktop ou avec :
+
+```cmd
+scripts\start-neo4j.cmd
+```
+
+Vérifier également que l'application Ollama est ouverte et que le modèle est
+présent avec `ollama list` (`qwen3:4b-instruct`).
 
 Ouvrir PowerShell ou CMD dans la racine du projet :
 

@@ -15,6 +15,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from ai_pipeline.graph import GraphAutoSync
+from ai_pipeline.graphrag import GraphRagService
+from ai_pipeline.graphrag.schemas import (
+    GraphRagRequest,
+    GraphRagResponse,
+    GraphRagStatus,
+)
 from ai_pipeline.extraction.document_reader import extract_text
 from ai_pipeline.extraction.text_cleaner import clean_text
 from ai_pipeline.pipeline import (
@@ -69,6 +75,7 @@ async def lifespan(app: FastAPI):
 
     app.state.employees_df = employees_df
     app.state.search_engine = PgVectorSearchEngine()
+    app.state.graphrag_service = GraphRagService(app.state.search_engine)
     app.state.graph_auto_sync = GraphAutoSync()
     app.state.graph_auto_sync.start()
 
@@ -83,6 +90,7 @@ async def lifespan(app: FastAPI):
     await app.state.graph_auto_sync.stop()
     del app.state.employees_df
     del app.state.search_engine
+    del app.state.graphrag_service
     del app.state.graph_auto_sync
 
 app = FastAPI(
@@ -121,6 +129,21 @@ def health() -> dict:
 def graph_sync_status(request: Request) -> dict:
     """État de la synchronisation automatique PostgreSQL vers Neo4j."""
     return request.app.state.graph_auto_sync.status()
+
+
+@app.get("/api/graphrag/status", response_model=GraphRagStatus)
+def graphrag_status(request: Request) -> GraphRagStatus:
+    """Vérifie les trois briques : Neo4j, pgvector et Qwen/Ollama."""
+    return request.app.state.graphrag_service.status()
+
+
+@app.post("/api/graphrag/chat", response_model=GraphRagResponse)
+def graphrag_chat(
+    payload: GraphRagRequest,
+    request: Request,
+) -> GraphRagResponse:
+    """Répond avec un contexte limité aux dossiers autorisés par Spring."""
+    return request.app.state.graphrag_service.answer(payload)
 
 
 @app.post("/api/extract-text")

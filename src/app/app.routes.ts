@@ -93,7 +93,7 @@ export const routes: Routes = [
       {
         path: 'chat',
         component: ChatComponent,
-        data: { title: 'Assistant de chat', subtitle: 'Interrogez l’assistant sur vos données RH', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
+        data: { title: 'Assistant GraphRAG', subtitle: 'Croisez le graphe RH et le contenu documentaire', roles: ['SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER'] }
       },
       {
         path: 'notifications',

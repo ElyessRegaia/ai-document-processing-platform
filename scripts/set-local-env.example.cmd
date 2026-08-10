@@ -28,6 +28,12 @@ set "GRAPH_AUTO_SYNC_ENABLED=true"
 set "GRAPH_SYNC_ON_STARTUP=true"
 set "GRAPH_SYNC_INTERVAL_SECONDS=300"
 
+rem Assistant GraphRAG et LLM local Ollama.
+set "OLLAMA_ENABLED=true"
+set "OLLAMA_BASE_URL=http://127.0.0.1:11434"
+set "OLLAMA_MODEL=qwen3:4b-instruct"
+set "OLLAMA_TIMEOUT_SECONDS=90"
+
 rem Active ces variables uniquement pour créer le premier compte local.
 set "BOOTSTRAP_ADMIN_ENABLED=false"
 set "BOOTSTRAP_ADMIN_EMAIL="
