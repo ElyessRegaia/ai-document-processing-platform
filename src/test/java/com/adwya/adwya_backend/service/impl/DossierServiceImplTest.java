@@ -12,6 +12,7 @@ import com.adwya.adwya_backend.repository.JournalAuditRepository;
 import com.adwya.adwya_backend.repository.TypeDocumentRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
 import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import com.adwya.adwya_backend.service.SemanticSearchService;
 import com.adwya.adwya_backend.service.StorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,8 @@ class DossierServiceImplTest {
     private StorageService storageService;
     @Mock
     private DocumentAnalysisService documentAnalysisService;
+    @Mock
+    private SemanticSearchService semanticSearchService;
 
     private DossierServiceImpl service;
 
@@ -62,6 +65,7 @@ class DossierServiceImplTest {
                 journalAuditRepository,
                 storageService,
                 documentAnalysisService,
+                semanticSearchService,
                 new ObjectMapper()
         );
     }
@@ -142,6 +146,12 @@ class DossierServiceImplTest {
                 any(String.class),
                 any(byte[].class)
         )).thenReturn("dossiers/10/documents/101/version_1/test.docx");
+        when(documentAnalysisService.extractText(
+                any(String.class),
+                any(byte[].class)
+        )).thenReturn(new ObjectMapper().readTree(
+                "{\"full_text\":\"Avertissement pour absence injustifiée\"}"
+        ));
 
         DocumentResponseDto response = service.importDocument(
                 selectedFolder.getId(),
@@ -170,6 +180,8 @@ class DossierServiceImplTest {
         assertThat(response.statutValidation()).isEqualTo("APPROUVE");
         assertThat(response.typeDocumentCode()).isEqualTo("DISCIPLINAIRE");
         assertThat(response.champsManuels()).contains("motif");
+        assertThat(response.texteExtrait())
+                .isEqualTo("Avertissement pour absence injustifiée");
     }
 
     private void mockValidationDependencies(DocumentEntity document) {

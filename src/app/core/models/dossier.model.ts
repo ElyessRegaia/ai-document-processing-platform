@@ -55,6 +55,7 @@ export interface DocumentType {
   code: string;
   libelle: string;
   description: string | null;
+  obligatoireDossier: boolean;
 }
 
 export type FolderImportMode = 'TARGETED_AI' | 'MANUAL';

@@ -4,6 +4,7 @@ public record TypeDocumentResponseDto(
         Long id,
         String code,
         String libelle,
-        String description
+        String description,
+        boolean obligatoireDossier
 ) {
 }

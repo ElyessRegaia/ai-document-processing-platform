@@ -20,6 +20,7 @@ interface ManualFieldDefinition {
   type: ManualInputType;
   required?: boolean;
   placeholder?: string;
+  defaultToday?: boolean;
   options?: Array<{ value: string; label: string }>;
 }
 
@@ -28,7 +29,8 @@ const COMMON_MANUAL_FIELDS: ManualFieldDefinition[] = [
     key: 'date_document',
     label: 'Date du document',
     type: 'date',
-    required: true
+    required: true,
+    defaultToday: true
   },
   {
     key: 'reference',
@@ -57,7 +59,7 @@ const MANUAL_FIELDS_BY_TYPE: Record<string, ManualFieldDefinition[]> = {
       ]
     },
     { key: 'poste', label: 'Poste', type: 'text', required: true },
-    { key: 'date_effet', label: 'Date d’effet', type: 'date', required: true },
+    { key: 'date_effet', label: 'Date d’effet', type: 'date', required: true, defaultToday: true },
     { key: 'date_fin', label: 'Date de fin', type: 'date' },
     { key: 'salaire_brut', label: 'Salaire brut', type: 'number' }
   ],
@@ -84,8 +86,8 @@ const MANUAL_FIELDS_BY_TYPE: Record<string, ManualFieldDefinition[]> = {
         }
       ]
     },
-    { key: 'date_fait', label: 'Date des faits', type: 'date' },
-    { key: 'date_effet', label: 'Date d’effet', type: 'date' },
+    { key: 'date_fait', label: 'Date des faits', type: 'date', defaultToday: true },
+    { key: 'date_effet', label: 'Date d’effet', type: 'date', defaultToday: true },
     { key: 'motif', label: 'Motif', type: 'textarea', required: true }
   ],
   EVALUATION: [
@@ -110,7 +112,7 @@ const MANUAL_FIELDS_BY_TYPE: Record<string, ManualFieldDefinition[]> = {
       ]
     },
     { key: 'numero_piece', label: 'Numéro de la pièce', type: 'text' },
-    { key: 'date_emission', label: 'Date d’émission', type: 'date' },
+    { key: 'date_emission', label: 'Date d’émission', type: 'date', defaultToday: true },
     { key: 'date_expiration', label: 'Date d’expiration', type: 'date' }
   ]
 };
@@ -219,12 +221,16 @@ export class EmployeeFileDetailComponent implements OnInit {
   setUploadMode(mode: UploadMode): void {
     if (this.uploading) return;
     this.uploadMode = mode;
+    if (mode === 'MANUAL') {
+      this.applyDefaultManualDates();
+    }
     this.errorMessage = '';
     this.successMessage = '';
   }
 
   manualTypeChanged(): void {
     this.manualValues = {};
+    this.applyDefaultManualDates();
     this.errorMessage = '';
     this.successMessage = '';
   }
@@ -396,6 +402,62 @@ export class EmployeeFileDetailComponent implements OnInit {
 
   formatPercent(value: number | null): string {
     return value === null ? '—' : `${Math.round(value * 100)} %`;
+  }
+
+  documentExcerpt(document: StoredDocument): string {
+    const text = document.texteExtrait?.replace(/\s+/g, ' ').trim();
+    if (!text) {
+      return document.modeImport === 'MANUAL'
+        ? 'Document ajouté et classé manuellement dans ce dossier.'
+        : 'Le contenu extrait sera disponible après l’analyse IA.';
+    }
+    return text.length > 220 ? `${text.slice(0, 220)}…` : text;
+  }
+
+  proposalLabel(document: StoredDocument): string {
+    if (document.modeImport === 'MANUAL') {
+      return 'Classement manuel';
+    }
+    return document.typeDocumentPropose
+      ? document.typeDocumentPropose.replaceAll('_', ' ')
+      : 'En attente d’analyse';
+  }
+
+  documentDisplayType(document: StoredDocument): string {
+    const fields = this.parseManualFields(document);
+    if (document.typeDocumentCode === 'PIECE_ADMIN') {
+      const labels: Record<string, string> = {
+        ATTESTATION_TRAVAIL: 'Attestation de travail',
+        CIN: 'Carte d’identité nationale',
+        DIPLOME: 'Diplôme',
+        RIB: 'RIB',
+        CERTIFICAT_MEDICAL: 'Certificat médical',
+        AUTRE_PIECE: 'Autre pièce administrative'
+      };
+      return labels[fields['nature_piece']] ?? document.typeDocumentLibelle;
+    }
+    return document.typeDocumentLibelle;
+  }
+
+  private parseManualFields(document: StoredDocument): Record<string, string> {
+    if (!document.champsManuels) return {};
+    try {
+      return JSON.parse(document.champsManuels) as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }
+
+  private applyDefaultManualDates(): void {
+    const now = new Date();
+    const localToday = new Date(
+      now.getTime() - now.getTimezoneOffset() * 60_000
+    ).toISOString().slice(0, 10);
+    for (const field of this.manualFields) {
+      if (field.defaultToday && !this.manualValues[field.key]) {
+        this.manualValues[field.key] = localToday;
+      }
+    }
   }
 
   private replaceDocument(updated: StoredDocument): void {

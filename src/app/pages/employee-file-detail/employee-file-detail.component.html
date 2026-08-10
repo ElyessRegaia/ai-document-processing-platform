@@ -115,6 +115,7 @@
             <span>
               {{ field.label }}
               <strong *ngIf="field.required">*</strong>
+              <small *ngIf="field.defaultToday">Aujourd’hui par défaut</small>
             </span>
             <ng-container [ngSwitch]="field.type">
               <select
@@ -204,105 +205,124 @@
         </div>
       </header>
 
-      <div class="documents-table">
-        <table>
-          <thead>
-            <tr>
-              <th class="col-file">DOCUMENT</th>
-              <th>TYPE FINAL</th>
-              <th>PROPOSITION IA</th>
-              <th>DOSSIER PROPOSÉ</th>
-              <th>CONFIANCE</th>
-              <th>IMPORTÉ PAR</th>
-              <th>DATE</th>
-              <th>VALIDATION</th>
-              <th class="col-actions"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let document of documents">
-              <td>
-                <div class="document-cell">
-                  <span class="file-icon">
-                    <svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"></path><path d="M14 2v5h5M9 12h6M9 16h6"></path></svg>
-                  </span>
-                  <div>
-                    <strong [title]="document.nomFichier">{{ document.nomFichier }}</strong>
-                    <small>{{ document.format | uppercase }} · {{ formatSize(document.tailleOctets) }}</small>
-                  </div>
-                </div>
-              </td>
-              <td><span class="final-type">{{ document.typeDocumentLibelle }}</span></td>
-              <td><strong>{{ document.typeDocumentPropose || '—' }}</strong></td>
-              <td>
-                <span *ngIf="document.dossierProposeId; else noFolder">
-                  {{ document.dossierProposeEmployeNom }}
-                  <small class="block">{{ document.dossierProposeMatricule }}</small>
-                </span>
-                <ng-template #noFolder>—</ng-template>
-              </td>
-              <td>{{ formatPercent(document.scoreClassification) }}</td>
-              <td>{{ document.numeriseParNom || '—' }}</td>
-              <td>{{ document.dateNumerisation | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>
-                <span
-                  class="validation-badge"
-                  [class.approved]="document.statutValidation === 'APPROUVE'"
-                  [class.rejected]="document.statutValidation === 'REFUSE'"
-                >{{ validationLabel(document) }}</span>
-                <small class="block">{{ treatmentLabel(document) }}</small>
-              </td>
-              <td>
-                <div class="actions">
-                  <button type="button" title="Ouvrir" (click)="open(document)">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                  </button>
-                  <button type="button" title="Télécharger" (click)="download(document)">
-                    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"></path></svg>
-                  </button>
-                  <button
-                    *ngIf="canWrite && document.statutTraitement !== 'ANALYSE' && document.modeImport !== 'MANUAL'"
-                    type="button"
-                    title="Analyser"
-                    (click)="analyze(document)"
-                    [disabled]="busyDocumentId === document.id"
-                  >
-                    <svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"></path></svg>
-                  </button>
-                  <button
-                    *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
-                    type="button"
-                    class="approve"
-                    title="Approuver"
-                    (click)="validate(document, 'APPROUVER')"
-                    [disabled]="busyDocumentId === document.id"
-                  >✓</button>
-                  <button
-                    *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
-                    type="button"
-                    class="reject"
-                    title="Refuser"
-                    (click)="validate(document, 'REFUSER')"
-                    [disabled]="busyDocumentId === document.id"
-                  >×</button>
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="danger"
-                    title="Supprimer"
-                    (click)="delete(document)"
-                  >
-                    <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr *ngIf="documents.length === 0">
-              <td colspan="9" class="empty">Aucun document enregistré dans ce dossier.</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="document-gallery" *ngIf="documents.length > 0; else emptyFolder">
+        <article
+          class="document-card"
+          *ngFor="let document of documents"
+          [class.pending]="document.statutValidation === 'EN_ATTENTE'"
+          [class.rejected]="document.statutValidation === 'REFUSE'"
+        >
+          <header class="document-header">
+            <div class="document-identity">
+              <span class="file-icon">
+                <svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"></path><path d="M14 2v5h5M9 12h6M9 16h6"></path></svg>
+              </span>
+              <div>
+                <h3 [title]="document.nomFichier">{{ document.nomFichier }}</h3>
+                <p>
+                  {{ document.format | uppercase }} · {{ formatSize(document.tailleOctets) }}
+                  · Version {{ document.version }}
+                </p>
+              </div>
+            </div>
+            <span
+              class="validation-badge"
+              [class.approved]="document.statutValidation === 'APPROUVE'"
+              [class.rejected]="document.statutValidation === 'REFUSE'"
+            >{{ validationLabel(document) }}</span>
+          </header>
+
+          <div class="document-type-line">
+            <span class="type-chip">{{ documentDisplayType(document) }}</span>
+            <span class="treatment-chip">{{ treatmentLabel(document) }}</span>
+          </div>
+
+          <div class="document-preview">
+            <span>APERÇU DU CONTENU</span>
+            <p>{{ documentExcerpt(document) }}</p>
+          </div>
+
+          <div class="ai-insight" [class.manual]="document.modeImport === 'MANUAL'">
+            <span class="insight-icon">
+              <svg viewBox="0 0 24 24"><path d="m12 3 1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3Z"></path></svg>
+            </span>
+            <div>
+              <span>{{ document.modeImport === 'MANUAL' ? 'CLASSEMENT' : 'PROPOSITION IA' }}</span>
+              <strong>{{ proposalLabel(document) }}</strong>
+            </div>
+            <div class="confidence" *ngIf="document.modeImport !== 'MANUAL'">
+              <span>Confiance</span>
+              <strong>{{ formatPercent(document.scoreClassification) }}</strong>
+            </div>
+          </div>
+
+          <div class="document-context">
+            <div>
+              <span>Associé à</span>
+              <strong>{{ document.dossierEmployeNom }}</strong>
+              <small>Matricule {{ document.dossierMatricule }}</small>
+            </div>
+            <div>
+              <span>Importé par</span>
+              <strong>{{ document.numeriseParNom || 'Utilisateur inconnu' }}</strong>
+              <small>{{ document.dateNumerisation | date:'dd/MM/yyyy à HH:mm' }}</small>
+            </div>
+          </div>
+
+          <footer class="document-actions">
+            <button class="primary-action" type="button" (click)="open(document)">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              Ouvrir
+            </button>
+            <button type="button" (click)="download(document)">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"></path></svg>
+              Télécharger
+            </button>
+            <button
+              *ngIf="canWrite && document.statutTraitement !== 'ANALYSE' && document.modeImport !== 'MANUAL'"
+              type="button"
+              (click)="analyze(document)"
+              [disabled]="busyDocumentId === document.id"
+            >
+              <svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"></path></svg>
+              Analyser
+            </button>
+            <button
+              *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+              type="button"
+              class="approve"
+              (click)="validate(document, 'APPROUVER')"
+              [disabled]="busyDocumentId === document.id"
+            >✓ Approuver</button>
+            <button
+              *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+              type="button"
+              class="reject-action"
+              (click)="validate(document, 'REFUSER')"
+              [disabled]="busyDocumentId === document.id"
+            >× Refuser</button>
+            <button
+              *ngIf="canWrite"
+              type="button"
+              class="delete-action"
+              title="Supprimer le document"
+              (click)="delete(document)"
+            >
+              <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
+            </button>
+          </footer>
+        </article>
       </div>
+
+      <ng-template #emptyFolder>
+        <div class="empty-folder">
+          <span class="empty-folder-icon">
+            <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"></path><path d="M8 14h8"></path></svg>
+          </span>
+          <h3>Ce dossier ne contient aucun document</h3>
+          <p>Utilisez la zone d’import ci-dessus pour ajouter le premier fichier.</p>
+        </div>
+      </ng-template>
     </section>
   </ng-container>
 </section>

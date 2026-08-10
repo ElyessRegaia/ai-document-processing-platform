@@ -39,9 +39,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(InvalidDocumentException.class)
+    @ExceptionHandler({
+            InvalidDocumentException.class,
+            EmployeeFolderQueryException.class
+    })
     public ResponseEntity<Map<String, Object>> handleInvalidDocument(
-            InvalidDocumentException ex) {
+            RuntimeException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 

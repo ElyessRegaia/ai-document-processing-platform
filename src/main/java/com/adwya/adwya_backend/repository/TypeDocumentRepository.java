@@ -12,4 +12,6 @@ public interface TypeDocumentRepository
     Optional<TypeDocument> findByCode(String code);
 
     List<TypeDocument> findByActifTrueOrderByLibelleAsc();
+
+    List<TypeDocument> findByActifTrueAndObligatoireDossierTrueOrderByLibelleAsc();
 }

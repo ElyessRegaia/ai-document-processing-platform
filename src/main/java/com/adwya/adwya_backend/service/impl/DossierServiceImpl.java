@@ -19,12 +19,17 @@ import com.adwya.adwya_backend.repository.TypeDocumentRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
 import com.adwya.adwya_backend.service.DossierService;
 import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import com.adwya.adwya_backend.service.SemanticSearchService;
 import com.adwya.adwya_backend.service.StorageService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -48,6 +53,9 @@ import tools.jackson.databind.node.ObjectNode;
 
 @Service
 public class DossierServiceImpl implements DossierService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(DossierServiceImpl.class);
 
     private static final Map<String, String> MIME_TYPES = Map.of(
             "pdf", "application/pdf",
@@ -104,6 +112,7 @@ public class DossierServiceImpl implements DossierService {
     private final JournalAuditRepository journalAuditRepository;
     private final StorageService storageService;
     private final DocumentAnalysisService documentAnalysisService;
+    private final SemanticSearchService semanticSearchService;
     private final ObjectMapper objectMapper;
 
     public DossierServiceImpl(
@@ -114,6 +123,7 @@ public class DossierServiceImpl implements DossierService {
             JournalAuditRepository journalAuditRepository,
             StorageService storageService,
             DocumentAnalysisService documentAnalysisService,
+            SemanticSearchService semanticSearchService,
             ObjectMapper objectMapper) {
         this.dossierRepository = dossierRepository;
         this.documentRepository = documentRepository;
@@ -122,6 +132,7 @@ public class DossierServiceImpl implements DossierService {
         this.journalAuditRepository = journalAuditRepository;
         this.storageService = storageService;
         this.documentAnalysisService = documentAnalysisService;
+        this.semanticSearchService = semanticSearchService;
         this.objectMapper = objectMapper;
     }
 
@@ -202,7 +213,9 @@ public class DossierServiceImpl implements DossierService {
 
         if (mode == DocumentImportMode.MANUAL) {
             applyManualEntry(document, normalizedManualFields, user);
+            extractManualTextWithoutBlocking(document, validated.content());
             documentRepository.save(document);
+            indexApprovedDocumentAfterCommit(document);
             audit(
                     user,
                     "VALIDATION_MANUELLE_DOCUMENT",
@@ -368,6 +381,9 @@ public class DossierServiceImpl implements DossierService {
         document.setDateValidation(now);
         document.setDateMaj(now);
         documentRepository.save(document);
+        if ("APPROUVER".equals(normalizedDecision)) {
+            indexApprovedDocumentWithoutBlockingValidation(document);
+        }
         audit(
                 user,
                 "VALIDATION_DOCUMENT",
@@ -398,6 +414,7 @@ public class DossierServiceImpl implements DossierService {
 
         storageService.delete(document.getCheminStockage());
         documentRepository.delete(document);
+        deleteFromSearchIndexWithoutBlocking(documentId);
         audit(
                 user,
                 "SUPPRESSION_DOCUMENT",
@@ -418,7 +435,8 @@ public class DossierServiceImpl implements DossierService {
                         type.getId(),
                         type.getCode(),
                         type.getLibelle(),
-                        type.getDescription()
+                        type.getDescription(),
+                        type.isObligatoireDossier()
                 ))
                 .toList();
     }
@@ -572,6 +590,46 @@ public class DossierServiceImpl implements DossierService {
         document.setErreurTraitement(null);
     }
 
+    private void extractManualTextWithoutBlocking(
+            DocumentEntity document,
+            byte[] content) {
+        try {
+            JsonNode extraction = documentAnalysisService.extractText(
+                    document.getNomFichier(),
+                    content
+            );
+            String fullText = extraction.path("full_text").asText("").trim();
+            document.setTexteOcr(
+                    StringUtils.hasText(fullText) ? fullText : null
+            );
+        } catch (RuntimeException error) {
+            document.setTexteOcr(null);
+            log.warn(
+                    "Document manuel {} enregistré sans aperçu textuel",
+                    document.getId(),
+                    error
+            );
+        }
+    }
+
+    private void indexApprovedDocumentAfterCommit(DocumentEntity document) {
+        if (!StringUtils.hasText(document.getTexteOcr())) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            indexApprovedDocumentWithoutBlockingValidation(document);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        indexApprovedDocumentWithoutBlockingValidation(document);
+                    }
+                }
+        );
+    }
+
     private String validateManualFields(
             String manualFields,
             TypeDocument typeDocument) {
@@ -628,6 +686,32 @@ public class DossierServiceImpl implements DossierService {
             );
         }
         return manualFields.trim();
+    }
+
+    private void indexApprovedDocumentWithoutBlockingValidation(
+            DocumentEntity document) {
+        try {
+            semanticSearchService.indexDocument(document);
+        } catch (RuntimeException error) {
+            log.warn(
+                    "Document {} validé mais non indexé pour la recherche IA",
+                    document.getId(),
+                    error
+            );
+        }
+    }
+
+    private void deleteFromSearchIndexWithoutBlocking(Long documentId) {
+        try {
+            semanticSearchService.deleteDocument(documentId);
+        } catch (RuntimeException error) {
+            log.warn(
+                    "Document {} supprimé mais encore présent dans "
+                            + "l'index de recherche IA",
+                    documentId,
+                    error
+            );
+        }
     }
 
     private DocumentImportMode resolveFolderImportMode(String importMode) {

@@ -1,5 +1,8 @@
 # AI Document Processing Platform — ADWYA
 
+Documentation du graphe métier et de sa synchronisation automatique :
+[GUIDE_GRAPHE_NEO4J.md](GUIDE_GRAPHE_NEO4J.md).
+
 Plateforme interne de Document Intelligence RH composée de trois applications :
 
 ```text
@@ -9,14 +12,15 @@ Angular :4200
         → PostgreSQL :5432
 ```
 
-La V1 analyse les documents DOCX numériques. L’OCR, la recherche sémantique
-et le RAG ne sont pas encore actifs.
+La V1 analyse les documents DOCX numériques. La recherche sémantique
+persistante utilise multilingual-e5-small et PostgreSQL/pgvector. L’OCR et la
+génération de réponses RAG ne sont pas encore actifs.
 
 ## Prérequis locaux
 
 - Python 3.11 ;
 - Java 17 ;
-- PostgreSQL ;
+- PostgreSQL avec l'extension pgvector ;
 - Node.js et npm.
 
 ## 1. PostgreSQL et configuration locale
@@ -42,8 +46,8 @@ set "BOOTSTRAP_ADMIN_PASSWORD=mot-de-passe-local"
 ```
 
 Ne place aucun secret réel dans `application.yaml` ou dans Git. Flyway crée le
-schéma et les rôles au premier démarrage. Le bootstrap ne recrée pas un compte
-dont l’adresse existe déjà.
+schéma, les rôles et la table vectorielle `document_chunks` au premier
+démarrage. Le bootstrap ne recrée pas un compte dont l’adresse existe déjà.
 
 ## 2. Dépendances Python
 
@@ -111,5 +115,7 @@ Accès locaux :
 5. FastAPI exécute la pipeline et renvoie les résultats.
 6. Angular affiche classification, complétude, matching et champs extraits.
 
-Le stockage permanent des documents et des analyses sera ajouté dans une étape
-ultérieure.
+Après validation RH, le texte complet est indexé automatiquement dans pgvector.
+La page **Recherche IA** permet aussi de réindexer tous les anciens documents
+approuvés, d'effectuer une recherche en langage naturel et de filtrer par type
+de document ou matricule.

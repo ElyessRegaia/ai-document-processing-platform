@@ -37,6 +37,9 @@ public class TypeDocument {
     @Column(nullable = false)
     private boolean actif = true;
 
+    @Column(name = "obligatoire_dossier", nullable = false)
+    private boolean obligatoireDossier;
+
     @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
 

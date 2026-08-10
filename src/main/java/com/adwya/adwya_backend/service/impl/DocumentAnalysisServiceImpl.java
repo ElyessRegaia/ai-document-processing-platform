@@ -90,6 +90,36 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
         }
     }
 
+    @Override
+    public JsonNode extractText(String filename, byte[] content) {
+        MultipartBodyBuilder multipartBody = new MultipartBodyBuilder();
+        ByteArrayResource resource = new ByteArrayResource(content) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        };
+
+        multipartBody
+                .part("document", resource)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        try {
+            return aiServiceRestClient
+                    .post()
+                    .uri("/api/extract-text")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(multipartBody.build())
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (RestClientException error) {
+            throw new AiServiceException(
+                    "Le texte du document n'a pas pu être extrait",
+                    error
+            );
+        }
+    }
+
     private ByteArrayResource asResource(MultipartFile document)
             throws IOException {
         String originalFilename = document.getOriginalFilename();

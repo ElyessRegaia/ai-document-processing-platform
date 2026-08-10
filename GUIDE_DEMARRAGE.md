@@ -1,5 +1,8 @@
 # Guide de démarrage ADWYA
 
+La base graphique Neo4j et sa synchronisation automatique sont expliquées
+séparément dans [GUIDE_GRAPHE_NEO4J.md](GUIDE_GRAPHE_NEO4J.md).
+
 Ce projet contient trois applications reliées entre elles :
 
 ```text
@@ -193,7 +196,83 @@ La page **Documents** affiche l’ensemble des documents stockés, y compris ceu
 qui attendent une validation. Elle permet de rechercher, filtrer, ouvrir,
 télécharger, relancer une analyse et enregistrer la décision RH.
 
-## 7. Arrêter les serveurs
+## 7. Recherche sémantique avec pgvector
+
+La recherche utilise `intfloat/multilingual-e5-small` avec Sentence
+Transformers. Le texte complet approuvé est découpé en passages, transformé en
+vecteurs de 384 dimensions puis enregistré dans PostgreSQL, table
+`document_chunks`. La similarité cosinus est calculée par pgvector et accélérée
+par un index HNSW.
+
+Télécharger une seule fois le modèle dans le projet :
+
+```cmd
+.venv\Scripts\python.exe scripts\download_embedding_model.py
+```
+
+Le service FastAPI privilégie automatiquement :
+
+```text
+models\multilingual-e5-small
+```
+
+Endpoints techniques disponibles dans `http://127.0.0.1:8000/docs` :
+
+```text
+POST   /api/search/index
+POST   /api/search
+GET    /api/search/index/status
+DELETE /api/search/index/{document_id}
+```
+
+Exemple d'indexation du texte complet :
+
+```json
+{
+  "document_id": "17",
+  "full_text": "Texte complet extrait du document...",
+  "file_name": "contrat.docx",
+  "dossier_id": "8",
+  "employee_id": "42",
+  "employee_name": "AMIRA TEST",
+  "document_type": "CONTRAT",
+  "document_version": 1,
+  "metadata": {}
+}
+```
+
+Exemple de recherche :
+
+```json
+{
+  "query": "contrats CDI signés récemment",
+  "top_k": 10,
+  "min_score": 0.7
+}
+```
+
+La migration Flyway V7 crée ou complète `document_chunks`, vérifie l'extension
+`vector` et ajoute l'index HNSW `idx_document_chunks_embedding_hnsw`. Les
+vecteurs sont persistants : un redémarrage des serveurs ne vide plus l'index.
+
+### Test graphique dans l'application
+
+1. démarrer FastAPI, Spring et Angular avec `scripts\start-all.cmd` ;
+2. se connecter puis ouvrir **Recherche IA** dans la barre latérale ;
+3. cliquer sur **Indexer les documents approuvés** ;
+4. attendre que les compteurs **Documents indexés** et **Passages
+   analysables** soient mis à jour ;
+5. saisir une question, par exemple `sanctions liées à une absence
+   injustifiée` ;
+6. utiliser si nécessaire les filtres de type, matricule et confiance ;
+7. ouvrir le document trouvé ou son dossier employé depuis le résultat.
+
+Seuls les documents approuvés qui possèdent un texte complet dans
+`documents.texte_ocr` sont indexés. Après une nouvelle approbation RH, Spring
+indexe automatiquement le document. Le bouton de réindexation permet de
+récupérer les anciens documents déjà approuvés.
+
+## 8. Arrêter les serveurs
 
 Dans chaque terminal, utiliser :
 
@@ -201,7 +280,7 @@ Dans chaque terminal, utiliser :
 Ctrl+C
 ```
 
-## 8. Lancer les tests
+## 9. Lancer les tests
 
 Tests Python :
 
@@ -209,10 +288,10 @@ Tests Python :
 .venv\Scripts\python.exe -m pytest -v
 ```
 
-Résultat attendu :
+Résultat attendu actuellement :
 
 ```text
-36 passed
+62 passed
 ```
 
 Tests Spring Boot :
@@ -235,7 +314,7 @@ Build Angular :
 ```cmd
 npm run build
 ```
-## 9. Fichiers importants
+## 10. Fichiers importants
 
 ```text
 src\main\resources\application.yaml       Configuration Spring
@@ -250,6 +329,16 @@ ai_pipeline\classification\rules.py       Règles de classification
 ai_pipeline\classification\classifier.py  Moteur de classification
 ai_pipeline\matching\employee_matcher.py  Rapprochement avec les employés
 ai_pipeline\validation\validator.py       Préparation de la validation RH
+ai_pipeline\graph\auto_sync.py           Synchronisation périodique Neo4j
+ai_pipeline\graph\graph_sync_service.py  Projection PostgreSQL vers Neo4j
+ai_pipeline\graph\postgres_graph_reader.py Lecture graphique de PostgreSQL
+ai_pipeline\search\chunker.py             Découpage du texte en passages
+ai_pipeline\search\embedding_service.py   Embeddings multilingual-e5-small
+ai_pipeline\search\pgvector_search_engine.py Recherche PostgreSQL + pgvector
+ai_pipeline\search\database.py            Connexion SQLAlchemy à PostgreSQL
+ai_pipeline\search\schemas.py             Contrats de l'API de recherche
+scripts\download_embedding_model.py       Téléchargement local du modèle E5
+GUIDE_GRAPHE_NEO4J.md                     Architecture du graphe et exploitation
 src\app\pages\personnel\                  Liste des employés Excel/PostgreSQL
 src\app\pages\upload\                     Interface d’analyse Angular
 ```

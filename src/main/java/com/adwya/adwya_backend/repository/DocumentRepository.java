@@ -25,6 +25,10 @@ public interface DocumentRepository
 
     long countByDateTraitementBetween(LocalDateTime start, LocalDateTime end);
 
+    List<DocumentEntity> findByStatutValidationIgnoreCaseAndTexteOcrIsNotNull(
+            String statutValidation
+    );
+
     @Query("""
             SELECT document
             FROM DocumentEntity document

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pandas as pd
+from dotenv import load_dotenv
 from fastapi import (
     FastAPI,
     File,
@@ -13,10 +14,25 @@ from fastapi import (
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from ai_pipeline.graph import GraphAutoSync
+from ai_pipeline.extraction.document_reader import extract_text
+from ai_pipeline.extraction.text_cleaner import clean_text
 from ai_pipeline.pipeline import (
     load_employees,
     normalize_matricule,
     process_document_with_matching,
+)
+from ai_pipeline.search.pgvector_search_engine import (
+    PgVectorSearchEngine,
+    SearchIndexError,
+)
+from ai_pipeline.search.schemas import (
+    DeleteDocumentResponse,
+    IndexDocumentRequest,
+    IndexDocumentResponse,
+    SearchIndexStatus,
+    SearchRequest,
+    SearchResponse,
 )
 # Racine du projet STAGE
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,6 +55,8 @@ async def lifespan(app: FastAPI):
     et le partage entre toutes les analyses.
     """
 
+    load_dotenv(BASE_DIR / "neo4j" / ".env", override=False)
+
     if not PERSONNEL_FILE_PATH.exists():
         raise RuntimeError(
             "Référentiel personnel introuvable : "
@@ -50,6 +68,9 @@ async def lifespan(app: FastAPI):
     )
 
     app.state.employees_df = employees_df
+    app.state.search_engine = PgVectorSearchEngine()
+    app.state.graph_auto_sync = GraphAutoSync()
+    app.state.graph_auto_sync.start()
 
     print(
         f"Référentiel chargé : "
@@ -59,7 +80,10 @@ async def lifespan(app: FastAPI):
     yield
 
     # Nettoyage lors de l'arrêt de l'application
+    await app.state.graph_auto_sync.stop()
     del app.state.employees_df
+    del app.state.search_engine
+    del app.state.graph_auto_sync
 
 app = FastAPI(
     title="ADWYA Document Intelligence RH",
@@ -91,6 +115,109 @@ def test_interface():
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "document-intelligence-rh"}
+
+
+@app.get("/api/graph/sync/status")
+def graph_sync_status(request: Request) -> dict:
+    """État de la synchronisation automatique PostgreSQL vers Neo4j."""
+    return request.app.state.graph_auto_sync.status()
+
+
+@app.post("/api/extract-text")
+async def extract_document_text(document: UploadFile = File(...)) -> dict:
+    """Extrait uniquement le texte, sans classification ni matching."""
+    filename = Path(document.filename or "document").name
+    extension = Path(filename).suffix.lower()
+    if extension not in {".docx", ".pdf", ".doc"}:
+        return {
+            "file_name": filename,
+            "full_text": "",
+            "extraction_method": "unsupported_without_ocr",
+        }
+
+    content = await document.read()
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        temporary_path = Path(temporary_directory) / filename
+        temporary_path.write_bytes(content)
+        extraction = extract_text(temporary_path)
+
+    return {
+        "file_name": filename,
+        "full_text": clean_text(extraction.get("text", "")),
+        "extraction_method": extraction.get("method", "unknown"),
+    }
+
+
+@app.get(
+    "/api/search/index/status",
+    response_model=SearchIndexStatus,
+)
+def search_index_status(request: Request) -> dict:
+    """Retourne l'état de l'index sans charger le modèle d'embeddings."""
+    return request.app.state.search_engine.status()
+
+
+@app.post(
+    "/api/search/index",
+    response_model=IndexDocumentResponse,
+)
+def index_document(
+    payload: IndexDocumentRequest,
+    request: Request,
+) -> dict:
+    """Ajoute ou remplace le texte complet d'un document dans l'index."""
+    try:
+        return request.app.state.search_engine.index_document(
+            **payload.model_dump()
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except SearchIndexError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+
+
+@app.delete(
+    "/api/search/index/{document_id}",
+    response_model=DeleteDocumentResponse,
+)
+def delete_indexed_document(
+    document_id: str,
+    request: Request,
+) -> dict:
+    """Retire un document et tous ses passages de l'index local."""
+    return request.app.state.search_engine.delete_document(document_id)
+
+
+@app.post(
+    "/api/search",
+    response_model=SearchResponse,
+)
+def semantic_search(
+    payload: SearchRequest,
+    request: Request,
+) -> dict:
+    """Recherche en langage naturel dans les passages indexés."""
+    engine = request.app.state.search_engine
+    try:
+        results = engine.search(
+            payload.query,
+            top_k=payload.top_k,
+            min_score=payload.min_score,
+            document_type=payload.document_type,
+            employee_id=payload.employee_id,
+        )
+        status = engine.status()
+        return {
+            "query": payload.query,
+            "total_indexed_documents": status["total_documents"],
+            "total_indexed_chunks": status["total_chunks"],
+            "result_count": len(results),
+            "results": results,
+        }
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except SearchIndexError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
 
 
 @app.get("/api/employees")

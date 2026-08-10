@@ -10,4 +10,6 @@ public interface DocumentAnalysisService {
     JsonNode analyze(List<MultipartFile> documents);
 
     JsonNode analyze(String filename, byte[] content);
+
+    JsonNode extractText(String filename, byte[] content);
 }
