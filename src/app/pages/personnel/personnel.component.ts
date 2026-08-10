@@ -1,3 +1,5 @@
+// src/app/pages/personnel/personnel.component.ts
+
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,6 +7,8 @@ import { Employee } from '../../core/models/employee.model';
 import { Page } from '../../core/models/user.model';
 import { EmployeeService } from '../../core/services/employee.service';
 import { PersonnelFormComponent } from './personnel-form/personnel-form.component';
+import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
+import { PromoteEmployeeModalComponent } from './promote-employee-modal/promote-employee-modal.component';
 
 @Component({
   selector: 'app-personnel',
@@ -12,7 +16,9 @@ import { PersonnelFormComponent } from './personnel-form/personnel-form.componen
   imports: [
     CommonModule,
     FormsModule,
-    PersonnelFormComponent
+    PersonnelFormComponent,
+    HasPermissionDirective,
+    PromoteEmployeeModalComponent
   ],
   templateUrl: './personnel.component.html',
   styleUrls: ['../employees/employees.component.css']
@@ -36,6 +42,13 @@ export class PersonnelComponent implements OnInit {
 
   employeePendingDelete: Employee | null = null;
   deleting = false;
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — création d'un compte utilisateur à partir d'un employé
+  // -------------------------------------------------------------------
+  showPromoteModal = false;
+  employeeToPromote: Employee | null = null;
+  promoteSuccessMessage = '';
 
   constructor(private employeeService: EmployeeService) {}
 
@@ -160,5 +173,39 @@ export class PersonnelComponent implements OnInit {
   initials(employee: Employee): string {
     return `${employee.prenom?.[0] ?? ''}${employee.nom?.[0] ?? ''}`
       .toUpperCase();
+  }
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — avatar illustré (DiceBear notionists) avec repli initiales
+  // -------------------------------------------------------------------
+  avatarUrl(employee: Employee): string {
+    const seed =
+      employee.matricule || employee.email || `${employee.prenom}${employee.nom}`;
+    return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent`;
+  }
+
+  onAvatarError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'none';
+    const fallback = img.nextElementSibling as HTMLElement;
+    if (fallback) fallback.style.display = 'flex';
+  }
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — ouvrir / fermer le modal "Créer un compte utilisateur"
+  // -------------------------------------------------------------------
+  promoteToUser(employee: Employee): void {
+    this.employeeToPromote = employee;
+    this.showPromoteModal = true;
+    this.promoteSuccessMessage = '';
+  }
+
+  onPromoteModalClosed(created: boolean): void {
+    this.showPromoteModal = false;
+    if (created && this.employeeToPromote) {
+      this.promoteSuccessMessage = `Compte utilisateur créé pour ${this.employeeToPromote.prenom} ${this.employeeToPromote.nom}.`;
+      setTimeout(() => this.promoteSuccessMessage = '', 4000);
+    }
+    this.employeeToPromote = null;
   }
 }

@@ -1,4 +1,99 @@
 <section class="page">
-  <h2>Journaux d’audit</h2>
-  <p>Le contenu de la page des journaux d’audit apparaîtra ici.</p>
+  <div class="page-header">
+    <div class="header-text">
+      <h2>Journaux d'audit</h2>
+      <p>Suivez l'historique des accès et modifications.</p>
+    </div>
+
+    <button type="button" class="btn-reset" (click)="resetFilters()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      Réinitialiser
+    </button>
+  </div>
+
+  <div class="filters-bar">
+    <div class="filter-field">
+      <label for="filter-action">Action</label>
+      <select id="filter-action" [(ngModel)]="filters.action" (change)="applyFilters()">
+        <option [ngValue]="undefined">Toutes les actions</option>
+        <option *ngFor="let a of actions" [value]="a.value">{{ a.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-entite">Entité</label>
+      <select id="filter-entite" [(ngModel)]="filters.entite" (change)="applyFilters()">
+        <option [ngValue]="undefined">Toutes les entités</option>
+        <option *ngFor="let e of entites" [value]="e.value">{{ e.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-date-debut">Du</label>
+      <input
+        id="filter-date-debut"
+        type="datetime-local"
+        [(ngModel)]="filters.dateDebut"
+        (change)="applyFilters()"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-date-fin">Au</label>
+      <input
+        id="filter-date-fin"
+        type="datetime-local"
+        [(ngModel)]="filters.dateFin"
+        (change)="applyFilters()"
+      />
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <div *ngIf="loading" class="state-message">Chargement des journaux...</div>
+    <div *ngIf="errorMessage" class="state-message error">{{ errorMessage }}</div>
+
+    <table *ngIf="!loading && !errorMessage" class="audit-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Utilisateur</th>
+          <th>Action</th>
+          <th>Entité</th>
+          <th>Détails</th>
+          <th>Adresse IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let log of logs">
+          <td>{{ log.dateAction | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+          <td>{{ log.utilisateurNomComplet }}</td>
+          <td>
+            <span [class]="actionBadgeClass(log.action)">
+              {{ actionLabel(log.action) }}
+            </span>
+          </td>
+          <td>{{ entiteLabel(log.entite) }}</td>
+          <td class="details-cell">{{ log.details }}</td>
+          <td>{{ log.adresseIp }}</td>
+        </tr>
+        <tr *ngIf="logs.length === 0">
+          <td colspan="6" class="state-message">Aucun journal trouvé.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination" *ngIf="!loading && totalPages > 1">
+    <button type="button" (click)="goToPage(page - 1)" [disabled]="page === 0">
+      Précédent
+    </button>
+    <span>Page {{ page + 1 }} / {{ totalPages }} ({{ totalElements }} entrées)</span>
+    <button type="button" (click)="goToPage(page + 1)" [disabled]="page + 1 >= totalPages">
+      Suivant
+    </button>
+  </div>
 </section>

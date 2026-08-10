@@ -56,7 +56,7 @@
       </article>
     </section>
 
-    <section class="upload-card" *ngIf="canWrite">
+    <section class="upload-card" *ngIf="canUploadDocuments">
       <div class="section-heading">
         <div>
           <h2>Ajouter un document</h2>
@@ -182,7 +182,7 @@
                     <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"></path></svg>
                   </button>
                   <button
-                    *ngIf="canWrite && document.statutTraitement !== 'ANALYSE'"
+                    *ngIf="canUploadDocuments && document.statutTraitement !== 'ANALYSE'"
                     type="button"
                     title="Analyser"
                     (click)="analyze(document)"
@@ -191,7 +191,7 @@
                     <svg viewBox="0 0 24 24"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"></path></svg>
                   </button>
                   <button
-                    *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+                    *ngIf="canValidateDocuments && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
                     type="button"
                     class="approve"
                     title="Approuver"
@@ -199,7 +199,7 @@
                     [disabled]="busyDocumentId === document.id"
                   >✓</button>
                   <button
-                    *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+                    *ngIf="canValidateDocuments && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
                     type="button"
                     class="reject"
                     title="Refuser"
@@ -207,7 +207,7 @@
                     [disabled]="busyDocumentId === document.id"
                   >×</button>
                   <button
-                    *ngIf="canWrite"
+                    *ngIf="canDeleteDocuments"
                     type="button"
                     class="danger"
                     title="Supprimer"

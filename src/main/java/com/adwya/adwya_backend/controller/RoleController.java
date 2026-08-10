@@ -16,7 +16,9 @@ import com.adwya.adwya_backend.repository.PermissionRepository;
 import com.adwya.adwya_backend.repository.RolePermissionRepository;
 import com.adwya.adwya_backend.repository.RoleRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
+import com.adwya.adwya_backend.service.AuditService;
 import com.adwya.adwya_backend.service.PermissionResolutionService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,10 +40,8 @@ public class RoleController {
     private final RolePermissionRepository rolePermissionRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final PermissionResolutionService permissionResolutionService;
+    private final AuditService auditService;
 
-    // ------------------------------------------------------------------
-    // EXISTANT — inchangé
-    // ------------------------------------------------------------------
     @GetMapping
     public ResponseEntity<List<RoleResponseDto>> getAll() {
         List<RoleResponseDto> roles = roleRepository.findAll().stream()
@@ -50,12 +50,8 @@ public class RoleController {
         return ResponseEntity.ok(roles);
     }
 
-    // ------------------------------------------------------------------
-    // NOUVEAU — matrice complète (tous les rôles x toutes les permissions)
-    // Utilisé par la page d'admin "Rôles" pour configurer les DEFAUTS
-    // ------------------------------------------------------------------
     @GetMapping("/matrix")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_ROLES_COMPLET')")
     public ResponseEntity<List<RoleMatrixRowDto>> getMatrix() {
         List<Permission> allPermissions = permissionRepository.findAllByOrderByOrdreAsc();
         List<Role> allRoles = roleRepository.findAll();
@@ -77,15 +73,14 @@ public class RoleController {
         return ResponseEntity.ok(matrix);
     }
 
-    // ------------------------------------------------------------------
-    // NOUVEAU — mise à jour des défauts d'un rôle
-    // ------------------------------------------------------------------
     @PutMapping("/{roleId}/permissions")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_ROLES_COMPLET')")
     @Transactional
     public ResponseEntity<Void> updateRolePermissions(
             @PathVariable Integer roleId,
-            @RequestBody UpdateRolePermissionsRequest request) {
+            @RequestBody UpdateRolePermissionsRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
 
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new RoleNotFoundException(roleId));
@@ -102,17 +97,21 @@ public class RoleController {
             rolePermissionRepository.save(rp);
         }
 
+        auditService.log(
+                authentication.getName(),
+                "CHANGEMENT_PERMISSION",
+                "ROLE",
+                roleId.longValue(),
+                "Mise à jour des permissions par défaut du rôle " + role.getLibelle(),
+                httpRequest.getRemoteAddr()
+        );
+
         return ResponseEntity.ok().build();
     }
 
-    // ------------------------------------------------------------------
-    // NOUVEAU — permissions EFFECTIVES de l'utilisateur CONNECTE
-    // (défauts du rôle + son override personnel fusionnés)
-    // Appelé par le frontend juste après le login (permission.service.ts)
-    // ------------------------------------------------------------------
     @GetMapping("/me/permissions")
     public ResponseEntity<List<RolePermissionDto>> getMyPermissions(Authentication authentication) {
-        String email = authentication.getName(); // subject du JWT = email
+        String email = authentication.getName();
         Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("Utilisateur introuvable: " + email));
 

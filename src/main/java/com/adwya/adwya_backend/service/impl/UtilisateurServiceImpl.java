@@ -10,9 +10,14 @@ import com.adwya.adwya_backend.exception.MatriculeAlreadyExistsException;
 import com.adwya.adwya_backend.exception.RoleNotFoundException;
 import com.adwya.adwya_backend.exception.UtilisateurNotFoundException;
 import com.adwya.adwya_backend.mapper.UtilisateurMapper;
+import com.adwya.adwya_backend.repository.DroitAccesRepository;
+import com.adwya.adwya_backend.repository.JournalAuditRepository;
+import com.adwya.adwya_backend.repository.NotificationRepository;
 import com.adwya.adwya_backend.repository.RoleRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
 import com.adwya.adwya_backend.repository.UtilisateurSpecifications;
+import com.adwya.adwya_backend.service.AuditService;
+import com.adwya.adwya_backend.service.NotificationService;
 import com.adwya.adwya_backend.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,9 +35,14 @@ import java.time.LocalDateTime;
 public class UtilisateurServiceImpl implements UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
-    private final RoleRepository roleRepository; // already exists in your project
+    private final RoleRepository roleRepository;
     private final UtilisateurMapper mapper;
-    private final PasswordEncoder passwordEncoder; // see SecurityConfig note if this bean is missing
+    private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
+    private final NotificationRepository notificationRepository;
+    private final JournalAuditRepository journalAuditRepository;
+    private final DroitAccesRepository droitAccesRepository;
 
     @Override
     public Page<UtilisateurResponseDto> getAll(String search, String site, String service, String statut, Pageable pageable) {
@@ -47,7 +57,10 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
     @Override
     @Transactional
-    public UtilisateurResponseDto create(UtilisateurRequestDto dto) {
+    public UtilisateurResponseDto create(
+            UtilisateurRequestDto dto,
+            String authenticatedEmail,
+            String ipAddress) {
         if (utilisateurRepository.existsByEmail(dto.getEmail())) {
             throw new EmailAlreadyExistsException(dto.getEmail());
         }
@@ -73,14 +86,39 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         u.setStatut("Actif");
 
         Utilisateur saved = utilisateurRepository.save(u);
-        // TODO (optional): insert a row into journal_audit here
-        // (action=CREATION, entite=UTILISATEUR, entite_id=saved.getId())
+
+        String nomComplet = saved.getPrenom() + " " + saved.getNom();
+
+        auditService.log(
+                authenticatedEmail,
+                "CREATION_UTILISATEUR",
+                "UTILISATEUR",
+                saved.getId(),
+                "Création de l'utilisateur " + nomComplet
+                        + " (" + saved.getEmail() + "), rôle " + role.getLibelle(),
+                ipAddress
+        );
+
+        // NOUVEAU — notification dédiée si ce compte vient de la promotion
+        // d'un employé (bouton "Créer un compte" sur /personnel).
+        if (dto.isPromuDepuisEmploye()) {
+            notificationService.notifyCreationUtilisateurDepuisEmploye(
+                    nomComplet,
+                    saved.getId(),
+                    authenticatedEmail
+            );
+        }
+
         return mapper.toResponseDto(saved);
     }
 
     @Override
     @Transactional
-    public UtilisateurResponseDto update(Long id, UtilisateurUpdateDto dto) {
+    public UtilisateurResponseDto update(
+            Long id,
+            UtilisateurUpdateDto dto,
+            String authenticatedEmail,
+            String ipAddress) {
         Utilisateur u = findOrThrow(id);
 
         if (!u.getEmail().equalsIgnoreCase(dto.getEmail())
@@ -97,6 +135,8 @@ public class UtilisateurServiceImpl implements UtilisateurService {
                 .orElseThrow(() -> new RoleNotFoundException(dto.getRoleId()));
 
         boolean soldeChanged = dto.getSoldeConge() != null && u.getSoldeConge().compareTo(dto.getSoldeConge()) != 0;
+        boolean roleChanged = !u.getRole().getId().equals(role.getId());
+        String previousRoleLabel = u.getRole().getLibelle();
 
         mapper.applyUpdate(u, dto, role);
 
@@ -105,31 +145,88 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         }
 
         Utilisateur saved = utilisateurRepository.save(u);
-        // TODO (optional): insert a row into journal_audit here (action=MODIFICATION)
+
+        auditService.log(
+                authenticatedEmail,
+                "MODIFICATION_UTILISATEUR",
+                "UTILISATEUR",
+                saved.getId(),
+                "Modification de l'utilisateur " + saved.getPrenom() + " " + saved.getNom(),
+                ipAddress
+        );
+
+        if (roleChanged) {
+            auditService.log(
+                    authenticatedEmail,
+                    "CHANGEMENT_ROLE",
+                    "UTILISATEUR",
+                    saved.getId(),
+                    "Changement de rôle de " + saved.getPrenom() + " " + saved.getNom()
+                            + " : " + previousRoleLabel + " → " + saved.getRole().getLibelle(),
+                    ipAddress
+            );
+        }
+
         return mapper.toResponseDto(saved);
     }
 
     @Override
     @Transactional
-    public UtilisateurResponseDto changeStatut(Long id, String statut) {
+    public UtilisateurResponseDto changeStatut(
+            Long id,
+            String statut,
+            String authenticatedEmail,
+            String ipAddress) {
         Utilisateur u = findOrThrow(id);
+        String previousStatut = u.getStatut();
         u.setStatut(statut);
         Utilisateur saved = utilisateurRepository.save(u);
-        // TODO (optional): insert a row into journal_audit here (action=MODIFICATION)
+
+        auditService.log(
+                authenticatedEmail,
+                "MODIFICATION_UTILISATEUR",
+                "UTILISATEUR",
+                saved.getId(),
+                "Changement de statut de " + saved.getPrenom() + " " + saved.getNom()
+                        + " : " + previousStatut + " → " + statut,
+                ipAddress
+        );
+
+        String nomComplet = saved.getPrenom() + " " + saved.getNom();
+        if ("Actif".equals(statut) && !"Actif".equals(previousStatut)) {
+            notificationService.notifyActivationCompte(nomComplet, saved.getId(), authenticatedEmail);
+        } else if (!"Actif".equals(statut) && "Actif".equals(previousStatut)) {
+            notificationService.notifyDesactivationCompte(nomComplet, saved.getId(), authenticatedEmail);
+        }
+
         return mapper.toResponseDto(saved);
     }
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(
+            Long id,
+            String authenticatedEmail,
+            String ipAddress) {
         Utilisateur u = findOrThrow(id);
-        // Soft delete is recommended (HR documents may reference this user via
-        // documents.numerise_par / droits_acces.utilisateur_id, so a hard delete
-        // can violate FK constraints). Switch to utilisateurRepository.delete(u)
-        // only if you're sure no related rows exist.
-        u.setStatut("Inactif");
-        utilisateurRepository.save(u);
-        // TODO (optional): insert a row into journal_audit here (action=SUPPRESSION)
+
+        notificationRepository.deleteByUtilisateurId(id);
+        journalAuditRepository.deleteByUtilisateurId(id);
+        droitAccesRepository.deleteByUtilisateurId(id);
+        utilisateurRepository.delete(u);
+
+        String nomComplet = u.getPrenom() + " " + u.getNom();
+
+        auditService.log(
+                authenticatedEmail,
+                "SUPPRESSION_UTILISATEUR",
+                "UTILISATEUR",
+                id,
+                "Suppression définitive de l'utilisateur " + nomComplet,
+                ipAddress
+        );
+
+        notificationService.notifySuppressionUtilisateur(nomComplet, id, authenticatedEmail);
     }
 
     private Utilisateur findOrThrow(Long id) {

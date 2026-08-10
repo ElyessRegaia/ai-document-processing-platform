@@ -23,7 +23,9 @@
       (click)="goToNotifications()"
     >
       <svg lucideBell [size]="17"></svg>
-      <span class="badge" *ngIf="notificationCount > 0">{{ notificationCount }}</span>
+      <span class="badge" *ngIf="notificationService.unreadCount() > 0">
+        {{ notificationService.unreadCount() }}
+      </span>
     </button>
 
     <div class="user-block">

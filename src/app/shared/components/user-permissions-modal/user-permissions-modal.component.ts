@@ -13,21 +13,6 @@ const NIVEAU_ICON: Record<NiveauAcces, string> = {
   COMPLET: '✅',
 };
 
-/**
- * Modal "Gérer les accès de [Nom Prénom]".
- * Affiche les 16 permissions avec leur niveau EFFECTIF pour cet utilisateur
- * précis, distingue visuellement ce qui est hérité du rôle de ce qui a été
- * personnalisé, et permet à l'admin de modifier ou réinitialiser au cas par
- * cas (deux utilisateurs du même rôle peuvent donc finir avec des accès
- * différents).
- *
- * Usage dans un parent (ex: users.component.html) :
- *   <app-user-permissions-modal
- *     [userId]="selectedUser?.id ?? null"
- *     [userLabel]="selectedUser ? selectedUser.prenom + ' ' + selectedUser.nom : ''"
- *     (closed)="selectedUser = null"
- *   />
- */
 @Component({
   selector: 'app-user-permissions-modal',
   standalone: true,

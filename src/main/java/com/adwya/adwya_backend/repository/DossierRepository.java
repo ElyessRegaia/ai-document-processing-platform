@@ -25,4 +25,15 @@ public interface DossierRepository extends JpaRepository<Dossier, Long> {
             @Param("search") String search,
             Pageable pageable
     );
+
+    // "Documents manquants": dossiers actifs sans aucun document lié
+    @Query("""
+            SELECT COUNT(d)
+            FROM Dossier d
+            WHERE d.statut = 'ACTIF'
+            AND NOT EXISTS (
+                SELECT 1 FROM DocumentEntity doc WHERE doc.dossier = d
+            )
+            """)
+    long countDossiersWithoutDocuments();
 }

@@ -34,6 +34,13 @@ public interface DossierService {
 
     DocumentResponseDto getDocument(Long documentId);
 
+    // NOUVEAU — consultation auditée (journalise CONSULTATION_DOCUMENT)
+    DocumentResponseDto consultDocument(
+            Long documentId,
+            String authenticatedEmail,
+            String ipAddress
+    );
+
     DocumentResponseDto analyzeDocument(
             Long documentId,
             String authenticatedEmail,
@@ -53,7 +60,12 @@ public interface DossierService {
             String ipAddress
     );
 
-    Resource getDocumentContent(Long documentId);
+    // MODIFIÉ — signature enrichie pour journaliser TELECHARGEMENT_DOCUMENT
+    Resource getDocumentContent(
+            Long documentId,
+            String authenticatedEmail,
+            String ipAddress
+    );
 
     void deleteDocument(
             Long documentId,

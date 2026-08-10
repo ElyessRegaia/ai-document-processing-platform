@@ -1,8 +1,6 @@
 // src/app/core/directives/has-permission.directive.ts
-// NOTE : ton projet n'a pas encore de dossier core/directives — c'est un
-// nouveau dossier à créer, au même niveau que core/guards, core/services, etc.
 
-import { Directive, Input, OnInit, OnChanges, TemplateRef, ViewContainerRef } from '@angular/core';
+import { Directive, effect, EffectRef, Input, OnChanges, OnDestroy, TemplateRef, ViewContainerRef } from '@angular/core';
 import { PermissionService } from '../services/permission.service';
 import { NiveauAcces } from '../models/user.model';
 
@@ -19,24 +17,27 @@ import { NiveauAcces } from '../models/user.model';
   selector: '[appHasPermission]',
   standalone: true,
 })
-export class HasPermissionDirective implements OnInit, OnChanges {
+export class HasPermissionDirective implements OnChanges, OnDestroy {
   @Input('appHasPermission') code = '';
   @Input('appHasPermissionNiveau') niveau: NiveauAcces = 'COMPLET';
 
   private hasView = false;
+  private readonly stopEffect: EffectRef;
 
   constructor(
     private templateRef: TemplateRef<unknown>,
     private viewContainer: ViewContainerRef,
     private permissionService: PermissionService
-  ) {}
-
-  ngOnInit(): void {
-    this.updateView();
+  ) {
+    this.stopEffect = effect(() => this.updateView());
   }
 
   ngOnChanges(): void {
     this.updateView();
+  }
+
+  ngOnDestroy(): void {
+    this.stopEffect.destroy();
   }
 
   private updateView(): void {

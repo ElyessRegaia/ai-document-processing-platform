@@ -38,6 +38,7 @@ export interface UtilisateurCreateRequest {
   service?: string;
   dateRecrutement?: string;
   soldeConge?: number;
+  promuDepuisEmploye?: boolean; // NOUVEAU — true si créé depuis la fiche d'un employé
 }
 
 export interface UtilisateurUpdateRequest {

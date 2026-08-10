@@ -34,7 +34,7 @@ public class StoredDocumentController {
 
     private final DossierService dossierService;
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('PERM_VOIR_DOCUMENTS_LECTURE','PERM_VOIR_DOCUMENTS_COMPLET')")
     @GetMapping
     public Page<DocumentResponseDto> getAll(
             @RequestParam(required = false) String search,
@@ -43,13 +43,21 @@ public class StoredDocumentController {
         return dossierService.getAllDocuments(search, pageable);
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER')")
+    // MODIFIÉ — journalise la consultation (CONSULTATION_DOCUMENT)
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('PERM_VOIR_DOCUMENTS_LECTURE','PERM_VOIR_DOCUMENTS_COMPLET')")
     @GetMapping("/{documentId}")
-    public DocumentResponseDto getById(@PathVariable Long documentId) {
-        return dossierService.getDocument(documentId);
+    public DocumentResponseDto getById(
+            @PathVariable Long documentId,
+            Authentication authentication,
+            HttpServletRequest request) {
+        return dossierService.consultDocument(
+                documentId,
+                authentication.getName(),
+                request.getRemoteAddr()
+        );
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_UPLOAD_DOCUMENTS_COMPLET')")
     @PostMapping("/{documentId}/analyze")
     public DocumentResponseDto analyze(
             @PathVariable Long documentId,
@@ -62,7 +70,7 @@ public class StoredDocumentController {
         );
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_VALIDER_DOCUMENTS_COMPLET')")
     @PostMapping("/{documentId}/validate")
     public DocumentResponseDto validate(
             @PathVariable Long documentId,
@@ -77,11 +85,23 @@ public class StoredDocumentController {
         );
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH', 'DIRECTION', 'MANAGER')")
+    // MODIFIÉ — journalise le téléchargement (TELECHARGEMENT_DOCUMENT)
+    // NOTE : dossierService.getDocument(documentId) reste utilisé ici uniquement
+    // pour lire les métadonnées (format, taille, nom) nécessaires aux headers HTTP.
+    // Il ne journalise rien lui-même — seul getDocumentContent(...) journalise,
+    // pour éviter un double log CONSULTATION + TELECHARGEMENT sur un seul appel.
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('PERM_VOIR_DOCUMENTS_LECTURE','PERM_VOIR_DOCUMENTS_COMPLET')")
     @GetMapping("/{documentId}/content")
-    public ResponseEntity<Resource> content(@PathVariable Long documentId) {
+    public ResponseEntity<Resource> content(
+            @PathVariable Long documentId,
+            Authentication authentication,
+            HttpServletRequest request) {
         DocumentResponseDto document = dossierService.getDocument(documentId);
-        Resource resource = dossierService.getDocumentContent(documentId);
+        Resource resource = dossierService.getDocumentContent(
+                documentId,
+                authentication.getName(),
+                request.getRemoteAddr()
+        );
         MediaType mediaType = switch (document.format().toLowerCase()) {
             case "pdf" -> MediaType.APPLICATION_PDF;
             case "png" -> MediaType.IMAGE_PNG;
@@ -105,7 +125,7 @@ public class StoredDocumentController {
                 .body(resource);
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_SUPPRIMER_DOCUMENTS_COMPLET')")
     @DeleteMapping("/{documentId}")
     public ResponseEntity<Void> delete(
             @PathVariable Long documentId,
