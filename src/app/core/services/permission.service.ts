@@ -6,6 +6,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   NiveauAcces,
+  Role,
   RoleMatrixRow,
   RolePermission,
   UpdatePermissionDto,
@@ -33,6 +34,16 @@ export class PermissionService {
     );
   }
 
+  refresh(): void {
+    this.loadMyPermissions().subscribe({
+      error: () => {
+        // Silently ignore — a transient failure here shouldn't disrupt
+        // navigation. The user keeps their last-known permissions until
+        // the next successful refresh.
+      }
+    });
+  }
+
   restoreFromStorage(): void {
     const raw = localStorage.getItem('permissions');
     if (!raw) return;
@@ -51,7 +62,6 @@ export class PermissionService {
     return RANK[niveau] >= RANK[minNiveau];
   }
 
-  /** true si les permissions ont été chargées avec succès au moins une fois */
   hasAnyData(): boolean {
     return this.permissionsMap().size > 0;
   }
@@ -62,5 +72,13 @@ export class PermissionService {
 
   updateRolePermissions(roleId: number, permissions: UpdatePermissionDto[]): Observable<void> {
     return this.http.put<void>(`${this.baseUrl}/${roleId}/permissions`, { permissions });
+  }
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — liste simple des rôles (id, code, libelle), utilisée pour
+  // remplir un <select> dans un formulaire (ex: création d'utilisateur).
+  // -------------------------------------------------------------------
+  getAllRoles(): Observable<Role[]> {
+    return this.http.get<Role[]>(this.baseUrl);
   }
 }

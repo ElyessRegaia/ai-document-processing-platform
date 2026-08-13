@@ -109,7 +109,13 @@
     </div>
 
     <div class="area-chart">
-      <svg viewBox="0 0 700 200" preserveAspectRatio="none" class="area-svg">
+
+      <div class="loading-state" *ngIf="currentSeriesLoading">
+        <span class="loading-spinner"></span>
+        <span class="loading-text">Chargement du graphique…</span>
+      </div>
+
+      <svg *ngIf="!currentSeriesLoading" viewBox="0 0 700 200" preserveAspectRatio="none" class="area-svg">
         <line x1="0" y1="0"   x2="700" y2="0"   class="grid-line" />
         <line x1="0" y1="50"  x2="700" y2="50"  class="grid-line" />
         <line x1="0" y1="100" x2="700" y2="100" class="grid-line" />
@@ -157,22 +163,93 @@
     </div>
 
     <div class="donut-chart">
-      <div class="donut-ring" [style.background]="getDonutGradient(typeDistribution)"></div>
+      <div
+        class="donut-ring"
+        [class.loading]="loadingTypeDistribution"
+        [style.background]="loadingTypeDistribution ? null : getDonutGradient(typeDistribution)"
+      ></div>
       <div class="donut-center">
-        <span>{{ getTypeDistributionTotal() }}</span>
+        <span>{{ loadingTypeDistribution ? '…' : getTypeDistributionTotal() }}</span>
         <small>Documents</small>
       </div>
     </div>
 
     <div class="type-legend">
-      <div class="type-row" *ngFor="let item of typeDistribution">
-        <span class="color-dot" [style.background]="item.color"></span>
-        <div class="type-details">
-          <span>{{ item.label }}</span>
-          <strong>{{ getTypeShare(item.value) }}</strong>
+
+      <ng-container *ngIf="loadingTypeDistribution; else typeLegendLoaded">
+        <div class="type-row" *ngFor="let i of [1,2,3,4,5]">
+          <span class="color-dot skeleton"></span>
+          <div class="type-details">
+            <span class="skeleton skeleton-text"></span>
+            <strong class="skeleton skeleton-text-sm"></strong>
+          </div>
         </div>
-      </div>
+      </ng-container>
+
+      <ng-template #typeLegendLoaded>
+        <div class="type-row" *ngFor="let item of typeDistribution">
+          <span class="color-dot" [style.background]="item.color"></span>
+          <div class="type-details">
+            <span>{{ item.label }}</span>
+            <strong>{{ getTypeShare(item.value) }}</strong>
+          </div>
+        </div>
+        <div class="empty-row" *ngIf="!typeDistribution.length">
+          Aucune donnée
+        </div>
+      </ng-template>
+
     </div>
+
+  </div>
+
+</div>
+
+
+<!-- ============================= -->
+<!-- Monthly Documents Chart -->
+<!-- ============================= -->
+
+<div class="panel chart-panel full-width monthly-chart-section">
+
+  <div class="panel-header">
+    <div>
+      <h3>Documents traités (mensuel)</h3>
+      <p class="panel-sub">Volume total de traitement des documents par mois</p>
+    </div>
+  </div>
+
+  <div class="chart-container">
+
+    <div class="loading-state" *ngIf="loadingMonthlyData">
+      <span class="loading-spinner"></span>
+      <span class="loading-text">Chargement du graphique…</span>
+    </div>
+
+    <ng-container *ngIf="!loadingMonthlyData">
+      <div class="chart-wrapper">
+
+        <div class="y-axis">
+          <div class="y-label">600</div>
+          <div class="y-label">450</div>
+          <div class="y-label">300</div>
+          <div class="y-label">150</div>
+          <div class="y-label">0</div>
+        </div>
+
+        <div class="bars-container">
+          <div class="bar-group" *ngFor="let data of monthlyData">
+            <div class="bar-wrapper">
+              <div class="bar" [style.height.%]="getBarHeight(data.documents)"></div>
+            </div>
+            <div class="bar-label">{{ data.month }}</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="x-axis-line"></div>
+    </ng-container>
 
   </div>
 
@@ -198,27 +275,34 @@
 
     <div class="doc-list">
 
-      <div class="doc-row" *ngFor="let d of recentDocuments">
+      <div class="loading-state" *ngIf="loadingRecentDocuments">
+        <span class="loading-spinner"></span>
+        <span class="loading-text">Chargement…</span>
+      </div>
 
-        <span class="doc-icon">
-          <svg [lucideIcon]="'file-text'" [size]="18"></svg>
-        </span>
+      <ng-container *ngIf="!loadingRecentDocuments">
+        <div class="doc-row" *ngFor="let d of recentDocuments">
 
-        <div class="doc-info">
-          <span class="doc-name">{{ d.name }}</span>
-          <span class="doc-meta">{{ d.meta }}</span>
+          <span class="doc-icon">
+            <svg [lucideIcon]="'file-text'" [size]="18"></svg>
+          </span>
+
+          <div class="doc-info">
+            <span class="doc-name">{{ d.name }}</span>
+            <span class="doc-meta">{{ d.meta }}</span>
+          </div>
+
+          <span class="doc-badge" [ngClass]="d.status" *ngIf="d.status">
+            <svg [lucideIcon]="'triangle-alert'" [size]="12" *ngIf="d.status === 'expired'"></svg>
+            {{ d.status === 'expired' ? 'Expiré' : d.status === 'pending' ? 'En attente' : 'Valide' }}
+          </span>
+
         </div>
 
-        <span class="doc-badge" [ngClass]="d.status" *ngIf="d.status">
-          <svg [lucideIcon]="'triangle-alert'" [size]="12" *ngIf="d.status === 'expired'"></svg>
-          {{ d.status === 'expired' ? 'Expiré' : d.status === 'pending' ? 'En attente' : 'Valide' }}
-        </span>
-
-      </div>
-
-      <div class="empty-row" *ngIf="!recentDocuments.length">
-        Aucun document récent
-      </div>
+        <div class="empty-row" *ngIf="!recentDocuments.length">
+          Aucun document récent
+        </div>
+      </ng-container>
 
     </div>
 
@@ -238,64 +322,28 @@
 
     <div class="activity-list">
 
-      <div class="activity-row" *ngFor="let a of activityFeed">
-        <span class="activity-dot"></span>
-        <div class="activity-info">
-          <span class="activity-text">
-            <strong>{{ a.actor }}</strong> {{ a.action }} <strong>{{ a.subject }}</strong>
-          </span>
-          <span class="activity-time">{{ a.time }}</span>
-        </div>
+      <div class="loading-state" *ngIf="loadingActivityFeed">
+        <span class="loading-spinner"></span>
+        <span class="loading-text">Chargement…</span>
       </div>
 
-      <div class="empty-row" *ngIf="!activityFeed.length">
-        Aucune activité récente
-      </div>
-
-    </div>
-
-  </div>
-
-</div>
-
-
-<!-- ============================= -->
-<!-- Monthly Documents Chart -->
-<!-- ============================= -->
-
-<div class="panel chart-panel full-width monthly-chart-section">
-
-  <div class="panel-header">
-    <div>
-      <h3>Documents traités (mensuel)</h3>
-      <p class="panel-sub">Volume total de traitement des documents par mois</p>
-    </div>
-  </div>
-
-  <div class="chart-container">
-
-    <div class="chart-wrapper">
-
-      <div class="y-axis">
-        <div class="y-label">600</div>
-        <div class="y-label">450</div>
-        <div class="y-label">300</div>
-        <div class="y-label">150</div>
-        <div class="y-label">0</div>
-      </div>
-
-      <div class="bars-container">
-        <div class="bar-group" *ngFor="let data of monthlyData">
-          <div class="bar-wrapper">
-            <div class="bar" [style.height.%]="getBarHeight(data.documents)"></div>
+      <ng-container *ngIf="!loadingActivityFeed">
+        <div class="activity-row" *ngFor="let a of activityFeed">
+          <span class="activity-dot"></span>
+          <div class="activity-info">
+            <span class="activity-text">
+              <strong>{{ a.actor }}</strong> {{ a.action }} <strong>{{ a.subject }}</strong>
+            </span>
+            <span class="activity-time">{{ a.time }}</span>
           </div>
-          <div class="bar-label">{{ data.month }}</div>
         </div>
-      </div>
+
+        <div class="empty-row" *ngIf="!activityFeed.length">
+          Aucune activité récente
+        </div>
+      </ng-container>
 
     </div>
-
-    <div class="x-axis-line"></div>
 
   </div>
 

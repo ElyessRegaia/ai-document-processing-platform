@@ -26,7 +26,7 @@ public class DocumentAnalysisController {
 
     private final DossierService dossierService;
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_UPLOAD_DOCUMENTS_COMPLET')")
     @PostMapping(
             value = "/analyze",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE

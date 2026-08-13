@@ -1,10 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { LucideSearch, LucideBell } from '@lucide/angular';
 import { AuthService } from '../../../core/services/auth.service';
 import { PageTitleService } from '../../../core/services/page-title.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { FormsModule } from '@angular/forms';
+import { interval, Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-topbar',
@@ -13,16 +15,29 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.css'
 })
-export class TopbarComponent {
+export class TopbarComponent implements OnInit, OnDestroy {
   private router = inject(Router);
+  private pollSub?: Subscription;
 
-  notificationCount = 0;
   searchQuery = '';
 
   constructor(
     public auth: AuthService,
-    public pageTitle: PageTitleService
+    public pageTitle: PageTitleService,
+    public notificationService: NotificationService
   ) {}
+
+  ngOnInit(): void {
+    this.notificationService.refreshUnreadCount();
+    // Rafraîchit le badge toutes les 30 secondes
+    this.pollSub = interval(30000).subscribe(() => {
+      this.notificationService.refreshUnreadCount();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pollSub?.unsubscribe();
+  }
 
   initials(): string {
     const user = this.auth.currentUser();
@@ -43,7 +58,7 @@ export class TopbarComponent {
   onSearchSubmit(): void {
     const query = this.searchQuery.trim();
     if (!query) return;
-    this.router.navigate(['/documents'], { queryParams: { q: query } });
+    this.router.navigate(['/search'], { queryParams: { q: query } });
   }
 
   goToNotifications(): void {

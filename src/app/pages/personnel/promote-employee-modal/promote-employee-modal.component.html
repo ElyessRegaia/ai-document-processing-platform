@@ -1,0 +1,77 @@
+<!-- src/app/pages/personnel/promote-employee-modal/promote-employee-modal.component.html -->
+
+<div class="modal-backdrop">
+  <div class="modal-panel">
+    <h2>Créer un compte utilisateur</h2>
+    <p class="modal-subtitle">{{ employee.prenom }} {{ employee.nom }}</p>
+
+    <div class="employee-summary">
+      <span><strong>Matricule :</strong> {{ employee.matricule }}</span>
+      <span><strong>Fonction :</strong> {{ employee.fonction || '-' }}</span>
+      <span><strong>Site / Service :</strong> {{ employee.site || '-' }} / {{ employee.service || '-' }}</span>
+    </div>
+
+    <form autocomplete="off" (ngSubmit)="submit()">
+
+      <div class="field">
+        <label for="promote-email">Email</label>
+        <input
+          id="promote-email"
+          type="email"
+          [(ngModel)]="email"
+          name="promoteEmail"
+          autocomplete="off"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="promote-password">Mot de passe</label>
+        <input
+          id="promote-password"
+          type="password"
+          [(ngModel)]="motDePasse"
+          name="promotePassword"
+          autocomplete="new-password"
+          required
+          minlength="8"
+        />
+      </div>
+
+      <div class="field">
+        <label for="promote-role">Rôle</label>
+        <select
+          id="promote-role"
+          [(ngModel)]="roleId"
+          name="roleId"
+          required
+          [disabled]="loadingRoles"
+        >
+          <option [ngValue]="null" disabled>Sélectionner...</option>
+          <option *ngFor="let role of roles" [ngValue]="role.id">{{ role.libelle }}</option>
+        </select>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-banner">{{ errorMessage }}</div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="cancel()"
+          [disabled]="saving"
+        >
+          Annuler
+        </button>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="saving || loadingRoles"
+        >
+          {{ saving ? 'Création...' : 'Créer le compte' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>

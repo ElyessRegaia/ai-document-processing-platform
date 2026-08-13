@@ -4,19 +4,30 @@
       <h1>Employés</h1>
       <p class="subtitle">{{ totalElements }} employés</p>
     </div>
-    <button class="btn-primary" (click)="openCreateForm()">
+    <button
+      *appHasPermission="'CREER_EMPLOYE'"
+      class="btn-primary"
+      (click)="openCreateForm()"
+    >
       + Nouvel employé
     </button>
   </div>
 
   <div class="toolbar">
-    <input
-      type="text"
-      class="search-input"
-      placeholder="Rechercher par nom, email, matricule..."
-      [(ngModel)]="searchTerm"
-      (ngModelChange)="onSearchChange()"
-    />
+    <div class="search-wrapper">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Rechercher par nom, email, matricule..."
+        autocomplete="off"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()"
+      />
+    </div>
 
     <div class="chips">
       <button
@@ -57,6 +68,11 @@
     {{ errorMessage }}
   </div>
 
+  <!-- NOUVEAU : message de succès après création d'un compte utilisateur -->
+  <div *ngIf="promoteSuccessMessage" class="success-banner">
+    {{ promoteSuccessMessage }}
+  </div>
+
   <div class="table-card" *ngIf="!loading">
     <table class="users-table">
       <thead>
@@ -76,7 +92,16 @@
         <tr *ngFor="let employee of employees">
           <td class="col-user">
             <div class="user-cell">
-              <div class="avatar">{{ initials(employee) }}</div>
+              <div class="avatar-wrap">
+                <img
+                  class="avatar-photo"
+                  [src]="avatarUrl(employee)"
+                  (error)="onAvatarError($event)"
+                  alt="{{ employee.prenom }} {{ employee.nom }}"
+                  loading="lazy"
+                />
+                <span class="avatar-fallback" style="display:none">{{ initials(employee) }}</span>
+              </div>
               <div class="user-text">
                 <div
                   class="name"
@@ -137,33 +162,44 @@
           <td class="col-actions">
             <div class="actions">
               <button
-  class="icon-btn"
-  title="Modifier"
-  (click)="openEditForm(employee)"
->
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 20h9"></path>
-    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-  </svg>
-</button>
+                *appHasPermission="'MODIFIER_EMPLOYE'"
+                class="icon-btn"
+                title="Modifier"
+                (click)="openEditForm(employee)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+              </button>
+
+              <!-- Créer un compte utilisateur pour cet employé -->
               <button
+                *appHasPermission="'GESTION_UTILISATEURS'"
+                class="icon-btn access"
+                title="Créer un compte utilisateur"
+                (click)="promoteToUser(employee)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <line x1="19" y1="8" x2="19" y2="14"></line>
+                  <line x1="22" y1="11" x2="16" y2="11"></line>
+                </svg>
+              </button>
+
+              <button
+                *appHasPermission="'SUPPRIMER_EMPLOYE'"
                 class="icon-btn danger"
                 title="Supprimer"
                 (click)="confirmDelete(employee)"
               >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M3 6h18"/>
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"></path>
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
                 </svg>
               </button>
             </div>
@@ -205,7 +241,7 @@
 <div class="modal-backdrop" *ngIf="employeePendingDelete">
   <div class="modal-confirm">
     <p>
-      Supprimer l’employé
+      Supprimer l'employé
       <strong>
         {{ employeePendingDelete.prenom || '' }}
         {{ employeePendingDelete.nom }}
@@ -233,3 +269,10 @@
     </div>
   </div>
 </div>
+
+<!-- NOUVEAU : modal de création de compte utilisateur -->
+<app-promote-employee-modal
+  *ngIf="showPromoteModal && employeeToPromote"
+  [employee]="employeeToPromote"
+  (closed)="onPromoteModalClosed($event)"
+></app-promote-employee-modal>

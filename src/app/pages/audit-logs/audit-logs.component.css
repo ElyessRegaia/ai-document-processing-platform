@@ -1,3 +1,259 @@
+:host {
+  --accent: #5B4FE5;
+  --accent-hover: #4A3ED0;
+  --accent-soft: #EEEDFC;
+  --text-dark: #14162B;
+  --text-muted: #6b7280;
+  --border-color: #e5e7eb;
+  --shadow-sm: 0 1px 2px rgba(20, 22, 43, .04);
+  --shadow-md: 0 4px 16px rgba(20, 22, 43, .06);
+}
+
 .page {
   padding: 1.5rem;
+}
+
+/* ===== Header row (title + Réinitialiser button, like +Nouvel employé) ===== */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.header-text h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.header-text p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.btn-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 10.5px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  height: 41px;
+  box-shadow: var(--shadow-sm);
+  transition: background .15s ease, color .15s ease, transform .1s ease, box-shadow .15s ease;
+}
+
+.btn-reset:hover {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(91, 79, 229, .25);
+}
+
+.btn-reset:active {
+  transform: translateY(1px);
+}
+
+/* ===== Filters bar — rounded pill inputs/selects like the search bar ===== */
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: flex-end;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 190px;
+  flex: 1 1 190px;
+}
+
+.filter-field label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filter-field select,
+.filter-field input {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+  background: #fff;
+  height: 41px;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.filter-field select:focus,
+.filter-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #f9fafb;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.filter-field select:hover,
+.filter-field input:hover {
+  border-color: #c7c9f7;
+}
+
+/* ===== Table — rounded container, uppercase headers, pill badges ===== */
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  background: #fff;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.audit-table th {
+  text-align: left;
+  padding: 0.85rem 1.25rem;
+  background: #fafafe;
+  border-bottom: 1px solid var(--border-color);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a8da3;
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: top;
+  color: var(--text-dark);
+}
+
+.audit-table tbody tr {
+  transition: background .12s ease;
+}
+
+.audit-table tbody tr:hover {
+  background: #fafaff;
+}
+
+.audit-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.details-cell {
+  max-width: 380px;
+  white-space: normal;
+  color: var(--text-muted);
+}
+
+.state-message {
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.state-message.error {
+  color: #b91c1c;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-neutral {
+  background: #eef0f4;
+  color: #4b5563;
+}
+
+.badge-success {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.badge-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ===== Pagination — pill buttons matching accent theme ===== */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.pagination button {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-dark);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination span {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btn-reset {
+    align-self: flex-start;
+  }
 }

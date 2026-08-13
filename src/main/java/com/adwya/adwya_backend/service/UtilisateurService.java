@@ -12,11 +12,29 @@ public interface UtilisateurService {
 
     UtilisateurResponseDto getById(Long id);
 
-    UtilisateurResponseDto create(UtilisateurRequestDto dto);
+    UtilisateurResponseDto create(
+            UtilisateurRequestDto dto,
+            String authenticatedEmail,
+            String ipAddress
+    );
 
-    UtilisateurResponseDto update(Long id, UtilisateurUpdateDto dto);
+    UtilisateurResponseDto update(
+            Long id,
+            UtilisateurUpdateDto dto,
+            String authenticatedEmail,
+            String ipAddress
+    );
 
-    UtilisateurResponseDto changeStatut(Long id, String statut);
+    UtilisateurResponseDto changeStatut(
+            Long id,
+            String statut,
+            String authenticatedEmail,
+            String ipAddress
+    );
 
-    void delete(Long id);
+    void delete(
+            Long id,
+            String authenticatedEmail,
+            String ipAddress
+    );
 }

@@ -30,7 +30,7 @@ public class EmployeController {
 
     private final EmployeService employeService;
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('PERM_GESTION_EMPLOYES_LECTURE','PERM_GESTION_EMPLOYES_COMPLET')")
     @GetMapping
     public ResponseEntity<Page<EmployeResponseDto>> getAll(
             @RequestParam(required = false) String search,
@@ -49,20 +49,20 @@ public class EmployeController {
         );
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('PERM_GESTION_EMPLOYES_LECTURE','PERM_GESTION_EMPLOYES_COMPLET')")
     @GetMapping("/facets")
     public ResponseEntity<EmployeFacetsDto> getFacets() {
         return ResponseEntity.ok(employeService.getFacets());
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_EMPLOYES_COMPLET')")
     @PostMapping
     public ResponseEntity<EmployeResponseDto> create(
             @Valid @RequestBody EmployeRequestDto request) {
         return ResponseEntity.status(201).body(employeService.create(request));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_EMPLOYES_COMPLET')")
     @PutMapping("/{id}")
     public ResponseEntity<EmployeResponseDto> update(
             @PathVariable Long id,
@@ -70,7 +70,7 @@ public class EmployeController {
         return ResponseEntity.ok(employeService.update(id, request));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_EMPLOYES_COMPLET')")
     @PatchMapping("/{id}/statut")
     public ResponseEntity<EmployeResponseDto> changeStatut(
             @PathVariable Long id,
@@ -80,7 +80,7 @@ public class EmployeController {
         );
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RH')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_GESTION_EMPLOYES_COMPLET')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         employeService.delete(id);

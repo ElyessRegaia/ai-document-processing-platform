@@ -7,7 +7,12 @@ import {
   LucideSparkles
 } from '@lucide/angular';
 import { AuthService } from '../../core/services/auth.service';
-import { DashboardService } from '../../core/services/dashboard.service';
+import {
+  DashboardService,
+  RecentDocumentDto,
+  ActivityItemDto,
+  TypeDistributionDto
+} from '../../core/services/dashboard.service';
 
 type StatKey =
   | 'totalEmployees' | 'totalDocuments' | 'scannedToday' | 'ocrSuccess'
@@ -72,6 +77,17 @@ export class DashboardComponent implements OnInit {
   loadingStats = false;
   statsErrorMessage = '';
 
+  // ---- Per-section loading flags, drive the loading animations ----
+  loadingRecentDocuments = true;
+  loadingActivityFeed = true;
+  loadingTypeDistribution = true;
+  loadingMonthlyData = true;
+  private seriesLoaded: Record<Period, boolean> = { week: false, month: false, year: false };
+
+  get currentSeriesLoading(): boolean {
+    return !this.seriesLoaded[this.activePeriod];
+  }
+
   // ---- Stat cards: backed by real DashboardService.getStats() ----
   stats: StatCard[] = [
     { key: 'totalEmployees',    label: 'Employés total',        value: '0', delta: '',                positive: true,  icon: 'users',            color: 'blue',   available: true },
@@ -84,25 +100,9 @@ export class DashboardComponent implements OnInit {
     { key: 'activeUsers',       label: 'Utilisateurs actifs',   value: '0', delta: '',                positive: true,  icon: 'user-check',       color: 'indigo', available: true }
   ];
 
-  // ---- The rest below has no backend endpoint yet. ----
-  // TODO(backend): replace with real data once these endpoints exist:
-  //   - GET /api/dashboard/recent-documents
-  //   - GET /api/dashboard/activity-feed
-  //   - GET /api/dashboard/type-distribution
-  //   - GET /api/dashboard/uploads-ocr-series?period=week|month|year
-  //   - GET /api/dashboard/monthly-documents
-  // Until then everything renders as empty / zero — never invented numbers.
-
   recentDocuments: RecentDocument[] = [];
   activityFeed: ActivityItem[] = [];
-
-  typeDistribution: TypeDistributionItem[] = [
-    { label: 'Contrats', value: 0, color: '#3b82f6' },
-    { label: 'Pièces d’identité', value: 0, color: '#8b5cf6' },
-    { label: 'Diplômes', value: 0, color: '#16a34a' },
-    { label: 'Médical', value: 0, color: '#f59e0b' },
-    { label: 'Autres', value: 0, color: '#ef4444' }
-  ];
+  typeDistribution: TypeDistributionItem[] = [];
 
   activePeriod: Period = 'week';
 
@@ -124,15 +124,7 @@ export class DashboardComponent implements OnInit {
     }
   };
 
-  monthlyData: MonthlyData[] = [
-    { month: 'Jan', documents: 0 },
-    { month: 'Fév', documents: 0 },
-    { month: 'Mar', documents: 0 },
-    { month: 'Avr', documents: 0 },
-    { month: 'Mai', documents: 0 },
-    { month: 'Jun', documents: 0 },
-    { month: 'Jul', documents: 0 }
-  ];
+  monthlyData: MonthlyData[] = this.periodData.month.labels.map((month) => ({ month, documents: 0 }));
 
   private buildYearLabels(): string[] {
     const current = new Date().getFullYear();
@@ -141,6 +133,13 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStats();
+    this.loadRecentDocuments();
+    this.loadActivityFeed();
+    this.loadTypeDistribution();
+    this.loadSeries('week');
+    this.loadSeries('month');
+    this.loadSeries('year');
+    this.loadMonthlyDocuments();
   }
 
   private loadStats(): void {
@@ -179,6 +178,79 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  private loadRecentDocuments(): void {
+    this.loadingRecentDocuments = true;
+    this.dashboardService.getRecentDocuments().subscribe({
+      next: (docs: RecentDocumentDto[]) => {
+        this.recentDocuments = docs;
+        this.loadingRecentDocuments = false;
+      },
+      error: (err) => {
+        console.error('Recent documents error:', err);
+        this.loadingRecentDocuments = false;
+      }
+    });
+  }
+
+  private loadActivityFeed(): void {
+    this.loadingActivityFeed = true;
+    this.dashboardService.getActivityFeed().subscribe({
+      next: (items: ActivityItemDto[]) => {
+        this.activityFeed = items;
+        this.loadingActivityFeed = false;
+      },
+      error: (err) => {
+        console.error('Activity feed error:', err);
+        this.loadingActivityFeed = false;
+      }
+    });
+  }
+
+  private loadTypeDistribution(): void {
+    this.loadingTypeDistribution = true;
+    this.dashboardService.getTypeDistribution().subscribe({
+      next: (items: TypeDistributionDto[]) => {
+        this.typeDistribution = items;
+        this.loadingTypeDistribution = false;
+      },
+      error: (err) => {
+        console.error('Type distribution error:', err);
+        this.loadingTypeDistribution = false;
+      }
+    });
+  }
+
+  private loadSeries(period: Period): void {
+    this.dashboardService.getUploadsOcrSeries(period).subscribe({
+      next: (series) => {
+        this.periodData[period].uploads = series.uploads;
+        this.periodData[period].ocr = series.ocr;
+        this.seriesLoaded[period] = true;
+      },
+      error: (err) => {
+        console.error(`Series (${period}) error:`, err);
+        this.seriesLoaded[period] = true;
+      }
+    });
+  }
+
+  private loadMonthlyDocuments(): void {
+    this.loadingMonthlyData = true;
+    this.dashboardService.getMonthlyDocuments().subscribe({
+      next: (data) => {
+        this.monthlyData = this.periodData.month.labels.map((month, i) => ({
+          month,
+          documents: data.documents[i] ?? 0
+        }));
+        this.loadingMonthlyData = false;
+      },
+      error: (err) => {
+        console.error('Monthly documents error:', err);
+        this.loadingMonthlyData = false;
+      }
+    });
+  }
+
   goTo(route: string): void {
     this.router.navigate([route]);
   }
@@ -191,7 +263,7 @@ export class DashboardComponent implements OnInit {
     return this.periodData[this.activePeriod];
   }
 
-  // ---- Chart helpers (no data invented — just safe math on whatever is present) ----
+  // ---- Chart helpers (unchanged) ----
 
   getBarHeight(value: number, max: number = 450): number {
     return max ? (value / max) * 100 : 0;
