@@ -59,7 +59,7 @@
             <input type="checkbox" formControlName="rememberMe" />
             Se souvenir de moi
           </label>
-          <a href="#" class="forgot-link">Mot de passe oublié ?</a>
+          <a routerLink="/forgot-password" class="forgot-link">Mot de passe oublié ?</a>
         </div>
 
         <div class="form-error" *ngIf="errorMsg()">{{ errorMsg() }}</div>

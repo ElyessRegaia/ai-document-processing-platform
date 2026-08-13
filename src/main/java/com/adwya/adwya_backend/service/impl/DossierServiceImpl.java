@@ -19,6 +19,7 @@ import com.adwya.adwya_backend.repository.TypeDocumentRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
 import com.adwya.adwya_backend.service.DossierService;
 import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import com.adwya.adwya_backend.service.NotificationService;
 import com.adwya.adwya_backend.service.SemanticSearchService;
 import com.adwya.adwya_backend.service.StorageService;
 import org.slf4j.Logger;
@@ -114,6 +115,7 @@ public class DossierServiceImpl implements DossierService {
     private final DocumentAnalysisService documentAnalysisService;
     private final SemanticSearchService semanticSearchService;
     private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
 
     public DossierServiceImpl(
             DossierRepository dossierRepository,
@@ -124,7 +126,8 @@ public class DossierServiceImpl implements DossierService {
             StorageService storageService,
             DocumentAnalysisService documentAnalysisService,
             SemanticSearchService semanticSearchService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            NotificationService notificationService) {
         this.dossierRepository = dossierRepository;
         this.documentRepository = documentRepository;
         this.typeDocumentRepository = typeDocumentRepository;
@@ -134,6 +137,7 @@ public class DossierServiceImpl implements DossierService {
         this.documentAnalysisService = documentAnalysisService;
         this.semanticSearchService = semanticSearchService;
         this.objectMapper = objectMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -392,15 +396,54 @@ public class DossierServiceImpl implements DossierService {
                 normalizedDecision + " de la proposition IA",
                 ipAddress
         );
+
+        String nomActeur = user.getPrenom() + " " + user.getNom();
+        if ("APPROUVER".equals(normalizedDecision)) {
+            notificationService.notifyDocumentValide(document.getNomFichier(), document.getId(), nomActeur);
+        } else {
+            notificationService.notifyDocumentRefuse(document.getNomFichier(), document.getId(), nomActeur);
+        }
+
         return toDocumentResponse(document);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Resource getDocumentContent(Long documentId) {
-        return storageService.load(
-                findDocument(documentId).getCheminStockage()
+    @Transactional
+    public Resource getDocumentContent(
+            Long documentId,
+            String authenticatedEmail,
+            String ipAddress) {
+        DocumentEntity document = findDocument(documentId);
+        Utilisateur user = findAuthenticatedUser(authenticatedEmail);
+        Resource resource = storageService.load(document.getCheminStockage());
+        audit(
+                user,
+                "TELECHARGEMENT_DOCUMENT",
+                "DOCUMENT",
+                document.getId(),
+                "Téléchargement de " + document.getNomFichier(),
+                ipAddress
         );
+        return resource;
+    }
+
+    @Override
+    @Transactional
+    public DocumentResponseDto consultDocument(
+            Long documentId,
+            String authenticatedEmail,
+            String ipAddress) {
+        DocumentEntity document = findDocument(documentId);
+        Utilisateur user = findAuthenticatedUser(authenticatedEmail);
+        audit(
+                user,
+                "CONSULTATION_DOCUMENT",
+                "DOCUMENT",
+                document.getId(),
+                "Consultation de " + document.getNomFichier(),
+                ipAddress
+        );
+        return toDocumentResponse(document);
     }
 
     @Override
@@ -411,6 +454,7 @@ public class DossierServiceImpl implements DossierService {
             String ipAddress) {
         DocumentEntity document = findDocument(documentId);
         Utilisateur user = findAuthenticatedUser(authenticatedEmail);
+        String nomFichier = document.getNomFichier();
 
         storageService.delete(document.getCheminStockage());
         documentRepository.delete(document);
@@ -420,9 +464,12 @@ public class DossierServiceImpl implements DossierService {
                 "SUPPRESSION_DOCUMENT",
                 "DOCUMENT",
                 documentId,
-                "Suppression de " + document.getNomFichier(),
+                "Suppression de " + nomFichier,
                 ipAddress
         );
+
+        notificationService.notifyDocumentSupprime(
+                nomFichier, documentId, user.getPrenom() + " " + user.getNom());
     }
 
     @Override
@@ -483,6 +530,14 @@ public class DossierServiceImpl implements DossierService {
                         + " (" + importMode.name() + ")",
                 ipAddress
         );
+
+        notificationService.notifyNouveauDocument(
+                validated.safeName(),
+                dossier.getPrenomEmploye() + " " + dossier.getNomEmploye(),
+                document.getId(),
+                user.getPrenom() + " " + user.getNom()
+        );
+
         return document;
     }
 
@@ -523,6 +578,12 @@ public class DossierServiceImpl implements DossierService {
             document.setDateTraitement(LocalDateTime.now());
             document.setDateMaj(LocalDateTime.now());
             documentRepository.save(document);
+
+            notificationService.notifyEchecOcr(
+                    document.getNomFichier(),
+                    document.getId(),
+                    safeErrorMessage(error)
+            );
         }
     }
 

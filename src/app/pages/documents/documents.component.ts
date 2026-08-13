@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { StoredDocument } from '../../core/models/dossier.model';
 import { AuthService } from '../../core/services/auth.service';
 import { DossierService } from '../../core/services/dossier.service';
+import { PermissionService } from '../../core/services/permission.service';
 
 type DocumentFilter = 'TOUS' | 'EN_ATTENTE' | 'APPROUVE' | 'REFUSE' | 'ERREUR';
 
@@ -29,13 +30,25 @@ export class DocumentsComponent implements OnInit {
 
   constructor(
     private dossierService: DossierService,
-    private authService: AuthService
+    private authService: AuthService,
+    private permissionService: PermissionService
   ) {}
 
+  get canUploadDocuments(): boolean {
+    return this.permissionService.has('UPLOAD_DOCUMENTS', 'COMPLET');
+  }
+
+  get canValidateDocuments(): boolean {
+    return this.permissionService.has('VALIDER_DOCUMENTS', 'COMPLET');
+  }
+
+  // Alias so the template's `canValidate` reference resolves.
   get canValidate(): boolean {
-    return ['SUPER_ADMIN', 'RH'].includes(
-      this.authService.currentUser()?.role ?? ''
-    );
+    return this.canValidateDocuments;
+  }
+
+  get canDeleteDocuments(): boolean {
+    return this.permissionService.has('SUPPRIMER_DOCUMENTS', 'COMPLET');
   }
 
   get visibleDocuments(): StoredDocument[] {

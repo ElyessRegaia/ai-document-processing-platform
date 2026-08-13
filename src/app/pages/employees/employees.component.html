@@ -7,16 +7,22 @@
       <h1>Utilisateurs</h1>
       <p class="subtitle">{{ totalElements }} utilisateurs</p>
     </div>
-    <button class="btn-primary" *ngIf="isSuperAdmin" (click)="openCreateForm()">+ Nouvel utilisateur</button>
+    <button class="btn-primary" *ngIf="canCreateUser" (click)="openCreateForm()">+ Nouvel utilisateur</button>
   </div>
 
   <div class="toolbar">
-    <input
-      type="text"
-      class="search-input"
-      placeholder="Rechercher par nom, email, matricule..."
-      [(ngModel)]="searchTerm"
-      (ngModelChange)="onSearchChange()" />
+    <div class="search-wrapper">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Rechercher par nom, email, matricule..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()" />
+    </div>
 
     <div class="chips">
       <button
@@ -53,14 +59,23 @@
           <th class="col-solde">CONGÉ</th>
           <th class="col-maj hide-narrow">MAJ SOLDE</th>
           <th class="col-statut">STATUT</th>
-          <th class="col-actions" *ngIf="isSuperAdmin"></th>
+          <th class="col-actions" *ngIf="canModifyUser || canManageAccess || canDeleteUser"></th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let user of users">
           <td class="col-user">
             <div class="user-cell">
-              <div class="avatar">{{ initials(user) }}</div>
+              <div class="avatar-wrap">
+                <img
+                  class="avatar-photo"
+                  [src]="avatarUrl(user)"
+                  (error)="onAvatarError($event)"
+                  alt="{{ user.prenom }} {{ user.nom }}"
+                  loading="lazy"
+                />
+                <span class="avatar-fallback" style="display:none">{{ initials(user) }}</span>
+              </div>
               <div class="user-text">
                 <div class="name" [title]="user.prenom + ' ' + user.nom">{{ user.prenom }} {{ user.nom }}</div>
                 <div class="email" [title]="user.email">{{ user.email }}</div>
@@ -76,9 +91,9 @@
           <td class="col-solde">{{ user.soldeConge }}<span *ngIf="user.soldeConge != null">j</span></td>
           <td class="col-maj hide-narrow">{{ (user.dernierMajSoldeConge | slice:0:10) || '-' }}</td>
           <td class="col-statut">
-            <span *ngIf="!isSuperAdmin" class="badge" [ngClass]="'badge-' + user.statut.toLowerCase()">{{ user.statut }}</span>
+            <span *ngIf="!canModifyUser" class="badge" [ngClass]="'badge-' + user.statut.toLowerCase()">{{ user.statut }}</span>
             <select
-              *ngIf="isSuperAdmin"
+              *ngIf="canModifyUser"
               class="statut-select"
               title="Statut"
               [ngClass]="'badge-' + user.statut.toLowerCase()"
@@ -90,35 +105,51 @@
               <option value="Conge">Congé</option>
             </select>
           </td>
-          <td class="col-actions" *ngIf="isSuperAdmin">
+          <td class="col-actions" *ngIf="canModifyUser || canManageAccess || canDeleteUser">
             <div class="actions">
               <button
+                *ngIf="canModifyUser"
                 class="btn-icon btn-modifier"
                 title="Modifier"
                 [attr.aria-label]="'Modifier ' + user.prenom + ' ' + user.nom"
                 (click)="openEditForm(user)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                 </svg>
               </button>
               <button
+                *ngIf="canManageAccess"
                 class="btn-icon btn-acces"
                 title="Accès"
                 [attr.aria-label]="'Gérer les accès de ' + user.prenom + ' ' + user.nom"
                 (click)="openPermissions(user)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="8" cy="15" r="4"></circle>
                   <path d="M10.85 12.15 19 4"></path>
                   <path d="M15 9l3 3"></path>
                   <path d="M18 6l3 3"></path>
                 </svg>
               </button>
+              <button
+                *ngIf="canDeleteUser"
+                class="icon-btn danger"
+                title="Supprimer"
+                [attr.aria-label]="'Supprimer ' + user.prenom + ' ' + user.nom"
+                (click)="confirmDelete(user)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"></path>
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
             </div>
           </td>
         </tr>
         <tr *ngIf="users.length === 0">
-          <td [attr.colspan]="isSuperAdmin ? 9 : 8" class="empty">Aucun utilisateur trouvé.</td>
+          <td [attr.colspan]="canModifyUser || canManageAccess || canDeleteUser ? 9 : 8" class="empty">Aucun utilisateur trouvé.</td>
         </tr>
       </tbody>
     </table>
@@ -132,11 +163,28 @@
     <button (click)="goToPage(pageIndex + 1)" [disabled]="pageIndex >= totalPages - 1">Suivant</button>
   </div>
 
+  <!-- Delete confirmation modal -->
+  <div class="modal-backdrop" *ngIf="userPendingDelete" (click)="cancelDelete()">
+    <div class="modal-confirm" (click)="$event.stopPropagation()">
+      <p>
+        Voulez-vous vraiment supprimer <strong>{{ userPendingDelete.prenom }} {{ userPendingDelete.nom }}</strong> ?
+        Cette action est irréversible.
+      </p>
+      <div *ngIf="deleteErrorMessage" class="error-banner">{{ deleteErrorMessage }}</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" (click)="cancelDelete()" [disabled]="deleting">Annuler</button>
+        <button class="btn-danger" (click)="deleteConfirmed()" [disabled]="deleting">
+          {{ deleting ? 'Suppression...' : 'Supprimer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- Create / Edit modal -->
 <app-employee-form
-  *ngIf="showForm && isSuperAdmin"
+  *ngIf="showForm && (editingUser ? canModifyUser : canCreateUser)"
   [existingUser]="editingUser"
   (closed)="closeForm($event)">
 </app-employee-form>

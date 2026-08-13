@@ -1,4 +1,86 @@
 <section class="page">
-  <h2>Notifications</h2>
-  <p>Le contenu de la page des notifications apparaîtra ici.</p>
+  <div class="page-header">
+    <div>
+      <h2>Notifications</h2>
+      <p>Alertes et messages système récents ({{ totalElements }} au total)</p>
+    </div>
+
+    <button type="button" class="btn-mark-all" (click)="markAllAsRead()">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      Tout marquer comme lu
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="state-message">Chargement...</div>
+  <div *ngIf="errorMessage" class="state-message error">{{ errorMessage }}</div>
+
+  <div *ngIf="!loading && !errorMessage" class="notification-list">
+    <div
+      *ngFor="let n of notifications"
+      class="notification-card"
+      [class.unread]="!n.lu"
+      (click)="openDetail(n)"
+    >
+      <span class="notif-icon" [ngClass]="iconColorClass(n.type)">
+        <svg [lucideIcon]="iconName(n.type)" [size]="17"></svg>
+      </span>
+
+      <div class="card-body">
+        <span class="titre">{{ n.titre }}</span>
+        <p class="message">{{ n.message }}</p>
+        <span class="timestamp">{{ relativeTime(n.dateCreation) }}</span>
+      </div>
+
+      <span class="dot" *ngIf="!n.lu"></span>
+    </div>
+
+    <div *ngIf="notifications.length === 0" class="state-message">
+      Aucune notification.
+    </div>
+  </div>
+
+  <div class="pagination" *ngIf="!loading && totalPages > 1">
+    <button type="button" (click)="goToPage(page - 1)" [disabled]="page === 0">
+      Précédent
+    </button>
+    <span>Page {{ page + 1 }} / {{ totalPages }}</span>
+    <button type="button" (click)="goToPage(page + 1)" [disabled]="page + 1 >= totalPages">
+      Suivant
+    </button>
+  </div>
 </section>
+
+<!-- Panneau de détail -->
+<div class="detail-overlay" *ngIf="selected" (click)="closeDetail()">
+  <div class="detail-panel" (click)="$event.stopPropagation()">
+    <button type="button" class="detail-close" (click)="closeDetail()" aria-label="Fermer">
+      ✕
+    </button>
+
+    <span class="notif-icon detail-icon" [ngClass]="iconColorClass(selected.type)">
+      <svg [lucideIcon]="iconName(selected.type)" [size]="20"></svg>
+    </span>
+    <h3 class="detail-titre">{{ selected.titre }}</h3>
+
+    <p class="detail-message">{{ selected.message }}</p>
+
+    <dl class="detail-meta">
+      <ng-container *ngIf="selected.declenchePar">
+        <dt>Effectué par</dt>
+        <dd>{{ selected.declenchePar }}</dd>
+      </ng-container>
+
+      <dt>Date</dt>
+      <dd>{{ selected.dateCreation | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+
+      <dt>Statut</dt>
+      <dd>
+        <span class="status-badge" [class.read]="selected.lu" [class.unread]="!selected.lu">
+          {{ selected.lu ? 'Lue' : 'Non lue' }}
+        </span>
+      </dd>
+    </dl>
+  </div>
+</div>

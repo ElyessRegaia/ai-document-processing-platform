@@ -48,6 +48,18 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /**
+     * Levée par UtilisateurPermissionController quand un override tente
+     * de dépasser le plafond de permissions du rôle de l'utilisateur
+     * ciblé (ex: accorder "Upload documents" à un MANAGER, dont le rôle
+     * a ce code à AUCUN par défaut).
+     */
+    @ExceptionHandler(PermissionNotEligibleForRoleException.class)
+    public ResponseEntity<Map<String, Object>> handlePermissionNotEligible(
+            PermissionNotEligibleForRoleException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(DocumentStorageException.class)
     public ResponseEntity<Map<String, Object>> handleStorage(
             DocumentStorageException ex) {

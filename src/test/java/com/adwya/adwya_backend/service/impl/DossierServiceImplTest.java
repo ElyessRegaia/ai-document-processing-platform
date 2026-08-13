@@ -12,6 +12,7 @@ import com.adwya.adwya_backend.repository.JournalAuditRepository;
 import com.adwya.adwya_backend.repository.TypeDocumentRepository;
 import com.adwya.adwya_backend.repository.UtilisateurRepository;
 import com.adwya.adwya_backend.service.DocumentAnalysisService;
+import com.adwya.adwya_backend.service.NotificationService;
 import com.adwya.adwya_backend.service.SemanticSearchService;
 import com.adwya.adwya_backend.service.StorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,8 @@ class DossierServiceImplTest {
     private DocumentAnalysisService documentAnalysisService;
     @Mock
     private SemanticSearchService semanticSearchService;
+    @Mock
+    private NotificationService notificationService;
 
     private DossierServiceImpl service;
 
@@ -66,7 +69,8 @@ class DossierServiceImplTest {
                 storageService,
                 documentAnalysisService,
                 semanticSearchService,
-                new ObjectMapper()
+                new ObjectMapper(),
+                notificationService
         );
     }
 

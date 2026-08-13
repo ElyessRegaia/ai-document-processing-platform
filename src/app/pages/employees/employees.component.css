@@ -80,16 +80,32 @@
   flex-wrap: wrap;
 }
 
-.search-input {
+/* ===================== SEARCH — wrapper + icon ===================== */
+.search-wrapper {
+  position: relative;
   flex: 1;
   min-width: 240px;
-  padding: 11px 16px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 11px 16px 11px 42px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-primary);
   font-size: 14px;
   transition: border-color .15s ease, box-shadow .15s ease;
+  box-sizing: border-box;
 }
 
 .search-input::placeholder { color: var(--text-tertiary); }
@@ -98,6 +114,11 @@
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-input:focus ~ .search-icon,
+.search-wrapper:focus-within .search-icon {
+  color: var(--accent);
 }
 
 .chips {
@@ -162,65 +183,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.users-table th {
-  text-align: left;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-tertiary);
-  padding: 14px 16px;
-  background: var(--surface-alt);
-  border-bottom: 1px solid var(--border);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.users-table tbody tr {
-  transition: background .12s ease;
-}
-
-.users-table tbody tr:hover { background: var(--surface-alt); }
-.users-table tbody tr:last-child td { border-bottom: none; }
-
-.user-cell { display: flex; align-items: center; gap: 12px; }
-
-.avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  font-family: 'Sora', sans-serif;
-  flex-shrink: 0;
-  background: var(--accent);
-}
-
-.name { font-weight: 600; color: var(--text-primary); }
-.email { font-size: 12.5px; color: var(--text-secondary); margin-top: 1px; }
-
-.statut-select {
-  border: none;
-  border-radius: 999px;
-  padding: 5px 28px 5px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 12px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238B8FA8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-}
-
-.statut-select.badge-actif { background-color: var(--success-bg); color: var(--success); }
-.statut-select.badge-inactif { background-color: var(--neutral-bg); color: var(--neutral); }
-.statut-select.badge-conge { background-color: var(--warning-bg); color: var(--warning); }
-
 .empty, .loading {
   text-align: center;
   color: var(--text-secondary);
@@ -236,6 +198,16 @@
   margin-bottom: 16px;
   font-size: 13.5px;
   font-weight: 500;
+}
+
+.success-banner {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
 }
 
 .pagination {
@@ -262,13 +234,16 @@
 .pagination button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .pagination button:disabled { opacity: .4; cursor: not-allowed; }
 
-/* Icon action buttons — used by Employees (Modifier/Accès) and Personnel (Modifier/Supprimer) pages */
+/* ===================== ACTION BUTTONS ===================== */
 .actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: nowrap;
+  white-space: nowrap;
+  min-width: 120px;
+  margin-left: 8px;
 }
 
 .btn-icon,
@@ -276,22 +251,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 9px;
   border: none;
   cursor: pointer;
   flex-shrink: 0;
   background: var(--accent-soft);
   color: var(--accent);
   box-shadow: var(--shadow-sm);
-  transition: background .12s ease, color .12s ease, border-color .12s ease, transform .1s ease, box-shadow .12s ease;
+  transition: background .12s ease, color .12s ease, transform .1s ease, box-shadow .12s ease;
+  margin: 0;
 }
 
 .btn-icon svg,
 .icon-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .btn-icon:hover,
@@ -306,23 +283,14 @@
   transform: translateY(1px);
 }
 
-.btn-modifier {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: none;
-}
-
-.btn-modifier:hover {
-  background: var(--accent);
-  color: #fff;
-}
-
+.btn-modifier,
 .btn-acces {
   background: var(--accent-soft);
   color: var(--accent);
   border: none;
 }
 
+.btn-modifier:hover,
 .btn-acces:hover {
   background: var(--accent);
   color: #fff;
@@ -339,7 +307,16 @@
   box-shadow: 0 4px 10px rgba(210, 51, 76, .25);
 }
 
-/* Delete confirmation modal — used by Personnel page */
+.icon-btn.access {
+  color: var(--text-secondary, #8B8FA8);
+}
+
+.icon-btn.access:hover {
+  background: var(--accent-soft, #EEEDFC);
+  color: var(--accent, #5B4FE5);
+}
+
+/* Delete confirmation modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -409,7 +386,7 @@
 .btn-danger:active:not(:disabled) { transform: translateY(1px); }
 .btn-danger:disabled { opacity: .6; cursor: not-allowed; }
 
-/* Table — fixed layout, fits viewport, no horizontal scroll */
+/* ===================== TABLE ===================== */
 .table-card {
   width: 100%;
   border-radius: 14px;
@@ -426,15 +403,18 @@
   background: var(--surface);
 }
 
-.col-user { width: 23%; }
+.col-user { width: 18%; }
 .col-fonction { width: 10%; }
 .col-matricule { width: 8%; }
-.col-site { width: 13%; }
-.col-date { width: 9%; }
+.col-site { width: 15%; }
+.col-date { width: 12%; }
 .col-solde { width: 6%; }
-.col-maj { width: 9%; }
+.col-maj { width: 10%; }
 .col-statut { width: 11%; }
-.col-actions { width: 8%; }
+.col-actions {
+  width: 160px;
+  padding-left: 12px;
+}
 
 .users-table th {
   text-align: left;
@@ -442,14 +422,15 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--text-tertiary);
-  padding: 12px 10px;
+  padding: 14px 16px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .users-table td {
-  padding: 11px 10px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
   font-size: 13px;
@@ -469,25 +450,51 @@
 .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .user-text { min-width: 0; }
 
-.avatar {
+/* ===================== AVATAR — illustrated (DiceBear micah, face only) + animated fallback ===================== */
+.avatar-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.avatar-photo {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: block;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.users-table tbody tr:hover .avatar-photo {
+  transform: scale(1.1);
+  box-shadow: 0 4px 10px rgba(91, 79, 229, .25);
+}
+
+.avatar-fallback {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   color: #fff;
-  display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
   font-family: 'Sora', sans-serif;
-  flex-shrink: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
   background: var(--accent);
 }
 
-.users-table tbody tr:nth-child(4n+1) .avatar { background: #5B4FE5; }
-.users-table tbody tr:nth-child(4n+2) .avatar { background: #12A594; }
-.users-table tbody tr:nth-child(4n+3) .avatar { background: #E08A2E; }
-.users-table tbody tr:nth-child(4n+4) .avatar { background: #D2607F; }
+.users-table tbody tr:nth-child(4n+1) .avatar-fallback { background: #5B4FE5; }
+.users-table tbody tr:nth-child(4n+2) .avatar-fallback { background: #12A594; }
+.users-table tbody tr:nth-child(4n+3) .avatar-fallback { background: #E08A2E; }
+.users-table tbody tr:nth-child(4n+4) .avatar-fallback { background: #D2607F; }
 
 .name {
   font-weight: 600;
@@ -507,19 +514,31 @@
   white-space: nowrap;
 }
 
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.badge-actif { background-color: var(--success-bg); color: var(--success); }
+.badge-inactif { background-color: var(--neutral-bg); color: var(--neutral); }
+.badge-conge { background-color: var(--warning-bg); color: var(--warning); }
+
 .statut-select {
   width: 100%;
   border: none;
   border-radius: 999px;
-  padding: 5px 24px 5px 10px;
+  padding: 5px 22px 5px 10px;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
   background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 11px;
+  background-position: right 6px center;
+  background-size: 10px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238B8FA8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 

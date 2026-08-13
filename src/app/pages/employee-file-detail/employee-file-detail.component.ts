@@ -10,6 +10,7 @@ import {
 } from '../../core/models/dossier.model';
 import { AuthService } from '../../core/services/auth.service';
 import { DossierService } from '../../core/services/dossier.service';
+import { PermissionService } from '../../core/services/permission.service';
 
 type UploadMode = 'AI' | 'MANUAL';
 type ManualInputType = 'text' | 'date' | 'number' | 'textarea' | 'select';
@@ -143,13 +144,20 @@ export class EmployeeFileDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private dossierService: DossierService,
-    private authService: AuthService
+    private authService: AuthService,
+    private permissionService: PermissionService
   ) {}
 
-  get canWrite(): boolean {
-    return ['SUPER_ADMIN', 'RH'].includes(
-      this.authService.currentUser()?.role ?? ''
-    );
+  get canUploadDocuments(): boolean {
+    return this.permissionService.has('UPLOAD_DOCUMENTS', 'COMPLET');
+  }
+
+  get canValidateDocuments(): boolean {
+    return this.permissionService.has('VALIDER_DOCUMENTS', 'COMPLET');
+  }
+
+  get canDeleteDocuments(): boolean {
+    return this.permissionService.has('SUPPRIMER_DOCUMENTS', 'COMPLET');
   }
 
   get manualDocumentTypes(): DocumentType[] {

@@ -28,7 +28,7 @@ public class UtilisateurRequestDto {
     private String motDePasse;
 
     @NotNull(message = "Le rôle est obligatoire")
-    private Integer  roleId;
+    private Integer roleId;
 
     private String fonction;
     private String matricule;
@@ -36,4 +36,11 @@ public class UtilisateurRequestDto {
     private String service;
     private LocalDate dateRecrutement;
     private BigDecimal soldeConge;
+
+    // -------------------------------------------------------------------
+    // NOUVEAU — true quand ce compte est créé depuis le bouton "Créer un
+    // compte" sur la fiche d'un employé (page /personnel). Permet de
+    // déclencher une notification dédiée pour RH + Super Admin.
+    // -------------------------------------------------------------------
+    private boolean promuDepuisEmploye = false;
 }

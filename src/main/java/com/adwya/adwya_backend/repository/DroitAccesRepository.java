@@ -17,4 +17,6 @@ public interface DroitAccesRepository extends JpaRepository<DroitAcces, Long> {
             Long utilisateurId, Long dossierId);
 
     List<DroitAcces> findByUtilisateurIdAndActifTrue(Long utilisateurId);
+
+    void deleteByUtilisateurId(Long utilisateurId);
 }

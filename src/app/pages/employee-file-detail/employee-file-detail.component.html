@@ -56,7 +56,7 @@
       </article>
     </section>
 
-    <section class="upload-card" *ngIf="canWrite">
+    <section class="upload-card" *ngIf="canUploadDocuments">
       <div class="section-heading">
         <div>
           <h2>Ajouter un document</h2>
@@ -279,7 +279,7 @@
               Télécharger
             </button>
             <button
-              *ngIf="canWrite && document.statutTraitement !== 'ANALYSE' && document.modeImport !== 'MANUAL'"
+              *ngIf="canUploadDocuments && document.statutTraitement !== 'ANALYSE' && document.modeImport !== 'MANUAL'"
               type="button"
               (click)="analyze(document)"
               [disabled]="busyDocumentId === document.id"
@@ -288,21 +288,21 @@
               Analyser
             </button>
             <button
-              *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+              *ngIf="canValidateDocuments && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
               type="button"
               class="approve"
               (click)="validate(document, 'APPROUVER')"
               [disabled]="busyDocumentId === document.id"
             >✓ Approuver</button>
             <button
-              *ngIf="canWrite && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
+              *ngIf="canValidateDocuments && document.statutTraitement === 'ANALYSE' && document.statutValidation === 'EN_ATTENTE'"
               type="button"
               class="reject-action"
               (click)="validate(document, 'REFUSER')"
               [disabled]="busyDocumentId === document.id"
             >× Refuser</button>
             <button
-              *ngIf="canWrite"
+              *ngIf="canDeleteDocuments"
               type="button"
               class="delete-action"
               title="Supprimer le document"
@@ -326,4 +326,3 @@
     </section>
   </ng-container>
 </section>
-

@@ -1,0 +1,243 @@
+<section class="search-page">
+
+  <!-- Hero -->
+  <div class="search-hero">
+    <span class="hero-eyebrow">Recherche globale</span>
+    <h1 *ngIf="searchTerm">Résultats pour «{{ searchTerm }}»</h1>
+    <h1 *ngIf="!searchTerm">Trouvez tout, en un seul endroit</h1>
+    <p *ngIf="searchTerm">{{ totalResults }} résultat{{ totalResults > 1 ? 's' : '' }} sur l'ensemble du site.</p>
+    <p *ngIf="!searchTerm">Documents, dossiers employés, utilisateurs et fiches employés.</p>
+  </div>
+
+  <!-- Status messages -->
+  <p class="message loading" *ngIf="loading">
+    <span class="spinner"></span> Recherche en cours…
+  </p>
+  <p class="message error" *ngIf="!loading && errorMessage">{{ errorMessage }}</p>
+
+  <div class="empty-state landing" *ngIf="!loading && !searchTerm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <p>Saisissez un terme pour lancer la recherche.</p>
+  </div>
+
+  <!-- Results summary -->
+  <div class="results-summary" *ngIf="!loading && searchTerm && !errorMessage">
+    <strong>{{ totalResults }}</strong> résultat{{ totalResults > 1 ? 's' : '' }} trouvé{{ totalResults > 1 ? 's' : '' }}
+  </div>
+
+  <div class="search-results" *ngIf="!loading && searchTerm && !errorMessage">
+
+    <!-- Documents -->
+    <section class="result-section result-section--documents">
+      <header>
+        <div class="result-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+        </div>
+        <div class="result-heading">
+          <h2>Documents</h2>
+          <small>{{ totalDocuments }} résultat{{ totalDocuments > 1 ? 's' : '' }}</small>
+        </div>
+        <a class="view-all" routerLink="/documents" [queryParams]="{ q: searchTerm }">
+          Voir tout
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </header>
+
+      <p class="no-results" *ngIf="documents.length === 0">Aucun document trouvé.</p>
+
+      <ul class="result-list">
+        <li *ngFor="let document of documents">
+          <div class="file-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+          </div>
+          <div class="item-body">
+            <strong>
+              <ng-container *ngFor="let part of highlightParts(document.nomFichier)">
+                <mark *ngIf="part.match">{{ part.text }}</mark>
+                <ng-container *ngIf="!part.match">{{ part.text }}</ng-container>
+              </ng-container>
+            </strong>
+            <div class="item-meta">
+              <span>Dossier :</span>
+              <a [routerLink]="['/employee-files', document.dossierId]" [queryParams]="{ q: searchTerm }">
+                {{ document.dossierEmployeNom }}
+              </a>
+            </div>
+          </div>
+          <a class="item-action" [routerLink]="['/employee-files', document.dossierId]" [queryParams]="{ q: searchTerm }" aria-label="Ouvrir le document">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Dossiers employés -->
+    <section class="result-section result-section--dossiers">
+      <header>
+        <div class="result-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          </svg>
+        </div>
+        <div class="result-heading">
+          <h2>Dossiers employés</h2>
+          <small>{{ totalDossiers }} résultat{{ totalDossiers > 1 ? 's' : '' }}</small>
+        </div>
+        <a class="view-all" routerLink="/employee-files" [queryParams]="{ q: searchTerm }">
+          Voir tout
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </header>
+
+      <p class="no-results" *ngIf="dossiers.length === 0">Aucun dossier trouvé.</p>
+
+      <ul class="result-list">
+        <li *ngFor="let dossier of dossiers">
+          <div class="avatar">{{ getInitials(dossier.prenomEmploye, dossier.nomEmploye) }}</div>
+          <div class="item-body">
+            <strong>
+              <ng-container *ngFor="let part of highlightParts(dossier.prenomEmploye + ' ' + dossier.nomEmploye)">
+                <mark *ngIf="part.match">{{ part.text }}</mark>
+                <ng-container *ngIf="!part.match">{{ part.text }}</ng-container>
+              </ng-container>
+            </strong>
+            <div class="item-meta">
+              <span>Matricule {{ dossier.matricule || '—' }}</span>
+            </div>
+          </div>
+          <a class="item-action" [routerLink]="['/employee-files', dossier.id]" aria-label="Voir le dossier">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Utilisateurs -->
+    <section class="result-section result-section--users">
+      <header>
+        <div class="result-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path>
+          </svg>
+        </div>
+        <div class="result-heading">
+          <h2>Utilisateurs</h2>
+          <small>{{ totalUsers }} résultat{{ totalUsers > 1 ? 's' : '' }}</small>
+        </div>
+        <a class="view-all" routerLink="/users" [queryParams]="{ q: searchTerm }">
+          Voir tout
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </header>
+
+      <p class="no-results" *ngIf="users.length === 0">Aucun utilisateur trouvé.</p>
+
+      <ul class="result-list">
+        <li *ngFor="let user of users">
+          <div class="avatar">{{ getInitials(user.prenom, user.nom) }}</div>
+          <div class="item-body">
+            <strong>
+              <ng-container *ngFor="let part of highlightParts(user.prenom + ' ' + user.nom)">
+                <mark *ngIf="part.match">{{ part.text }}</mark>
+                <ng-container *ngIf="!part.match">{{ part.text }}</ng-container>
+              </ng-container>
+            </strong>
+            <div class="item-meta">{{ user.email }}</div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Employés -->
+    <section class="result-section result-section--employees">
+      <header>
+        <div class="result-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+        <div class="result-heading">
+          <h2>Employés</h2>
+          <small>{{ totalEmployees }} résultat{{ totalEmployees > 1 ? 's' : '' }}</small>
+        </div>
+        <a class="view-all" routerLink="/employees" [queryParams]="{ q: searchTerm }">
+          Voir tout
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </header>
+
+      <p class="no-results" *ngIf="employees.length === 0">Aucun employé trouvé.</p>
+
+      <ul class="result-list">
+        <li *ngFor="let employee of employees">
+          <div class="avatar">{{ getInitials(employee.prenom, employee.nom) }}</div>
+          <div class="item-body">
+            <strong>
+              <ng-container *ngFor="let part of highlightParts(employee.prenom + ' ' + employee.nom)">
+                <mark *ngIf="part.match">{{ part.text }}</mark>
+                <ng-container *ngIf="!part.match">{{ part.text }}</ng-container>
+              </ng-container>
+            </strong>
+            <div class="item-meta">
+              <span>{{ employee.matricule || '—' }}</span>
+              <span class="dot" *ngIf="employee.site"></span>
+              <span *ngIf="employee.site">{{ employee.site }}</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+  </div>
+
+  <!-- Skeleton loading grid -->
+  <div class="search-results" *ngIf="loading">
+    <section class="result-section" *ngFor="let i of [1, 2, 3, 4]">
+      <header>
+        <div class="skeleton-circle"></div>
+        <div class="result-heading">
+          <div class="skeleton-line w-60"></div>
+        </div>
+      </header>
+      <div class="skeleton-row" *ngFor="let j of [1, 2, 3]">
+        <div class="skeleton-circle"></div>
+        <div style="flex:1">
+          <div class="skeleton-line w-60"></div>
+          <div class="skeleton-line w-40"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</section>

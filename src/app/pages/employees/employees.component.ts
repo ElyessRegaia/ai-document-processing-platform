@@ -54,6 +54,29 @@ export class EmployeesComponent implements OnInit {
     return this.auth.currentUser()?.role === 'SUPER_ADMIN';
   }
 
+  // -------------------------------------------------------------------
+  // Granular permission flags used by the template. Currently all admin
+  // actions are gated the same way (SUPER_ADMIN only), matching the
+  // checks already used in openCreateForm/openEditForm/openPermissions/
+  // confirmDelete below. Split these out into their own logic if finer
+  // grained roles are introduced later.
+  // -------------------------------------------------------------------
+  get canCreateUser(): boolean {
+    return this.isSuperAdmin;
+  }
+
+  get canModifyUser(): boolean {
+    return this.isSuperAdmin;
+  }
+
+  get canManageAccess(): boolean {
+    return this.isSuperAdmin;
+  }
+
+  get canDeleteUser(): boolean {
+    return this.isSuperAdmin;
+  }
+
   ngOnInit(): void {
     this.loadUsers();
   }
@@ -200,5 +223,20 @@ export class EmployeesComponent implements OnInit {
 
   initials(user: Utilisateur): string {
     return `${user.prenom?.[0] ?? ''}${user.nom?.[0] ?? ''}`.toUpperCase();
+  }
+
+  // -------------------------------------------------------------------
+  // NOUVEAU — avatar illustré (DiceBear notionists) avec repli initiales
+  // -------------------------------------------------------------------
+  avatarUrl(user: Utilisateur): string {
+    const seed = user.matricule || user.email || `${user.prenom}${user.nom}`;
+    return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent`;
+  }
+
+  onAvatarError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'none';
+    const fallback = img.nextElementSibling as HTMLElement;
+    if (fallback) fallback.style.display = 'flex';
   }
 }

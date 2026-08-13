@@ -2,7 +2,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/Adwya}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:pisa2003}
+    password: ${DB_PASSWORD:root}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -24,6 +24,18 @@ spring:
     multipart:
       max-file-size: ${MAX_FILE_SIZE:20MB}
       max-request-size: ${MAX_REQUEST_SIZE:100MB}
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:charradanedra@gmail.com}
+    password: ${MAIL_APP_PASSWORD:fwwbspvofklolfpt}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: ${SERVER_PORT:8082}
@@ -59,3 +71,6 @@ adwya:
 
   storage:
     root: ${ADWYA_STORAGE_ROOT:storage}
+
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:4200}

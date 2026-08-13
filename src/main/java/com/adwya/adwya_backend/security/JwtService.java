@@ -1,5 +1,7 @@
 package com.adwya.adwya_backend.security;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.slf4j.Logger;
@@ -20,6 +22,8 @@ public class JwtService {
 
     @Value("${adwya.security.jwt.expiration}")
     private long expirationMs;
+
+    private static final long RESET_TOKEN_EXPIRATION_MS = 30 * 60 * 1000; // 30 minutes
 
     private SecretKey key() {
         return Keys.hmacShaKeyFor(secret.getBytes());
@@ -50,5 +54,28 @@ public class JwtService {
             log.error("JWT validation failed: {} - {}", e.getClass().getSimpleName(), e.getMessage());
             return false;
         }
+    }
+
+    // ==================== Password reset (stateless, no DB table) ====================
+
+    public String generateResetToken(String email) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + RESET_TOKEN_EXPIRATION_MS);
+        return Jwts.builder()
+                .subject(email)
+                .claim("purpose", "reset")
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(key())
+                .compact();
+    }
+
+    public String extractResetEmail(String token) {
+        Jws<Claims> claims = Jwts.parser().verifyWith(key()).build().parseSignedClaims(token);
+        Object purpose = claims.getPayload().get("purpose");
+        if (!"reset".equals(purpose)) {
+            throw new IllegalArgumentException("Token invalide.");
+        }
+        return claims.getPayload().getSubject();
     }
 }
