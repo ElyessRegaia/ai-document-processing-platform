@@ -22,6 +22,7 @@ from ai_pipeline.graphrag.schemas import (
     GraphRagStatus,
 )
 from ai_pipeline.extraction.document_reader import extract_text
+from ai_pipeline.extraction.ocr import get_ocr_status
 from ai_pipeline.extraction.text_cleaner import clean_text
 from ai_pipeline.pipeline import (
     load_employees,
@@ -52,6 +53,11 @@ PERSONNEL_FILE_PATH = (
     / "referentiels"
     / "personnel.xlsx"
 )
+
+EXTRACTABLE_EXTENSIONS = {
+    ".docx", ".pdf", ".doc", ".png", ".jpg", ".jpeg", ".tif", ".tiff"
+}
+ANALYZABLE_EXTENSIONS = {".docx", ".pdf", ".png", ".jpg", ".jpeg"}
 
 
 @asynccontextmanager
@@ -125,6 +131,12 @@ def health() -> dict:
     return {"status": "ok", "service": "document-intelligence-rh"}
 
 
+@app.get("/api/ocr/status")
+def ocr_status() -> dict:
+    """Vérifie Tesseract, les langues installées et les formats disponibles."""
+    return get_ocr_status()
+
+
 @app.get("/api/graph/sync/status")
 def graph_sync_status(request: Request) -> dict:
     """État de la synchronisation automatique PostgreSQL vers Neo4j."""
@@ -151,11 +163,13 @@ async def extract_document_text(document: UploadFile = File(...)) -> dict:
     """Extrait uniquement le texte, sans classification ni matching."""
     filename = Path(document.filename or "document").name
     extension = Path(filename).suffix.lower()
-    if extension not in {".docx", ".pdf", ".doc"}:
+    if extension not in EXTRACTABLE_EXTENSIONS:
         return {
             "file_name": filename,
             "full_text": "",
-            "extraction_method": "unsupported_without_ocr",
+            "extraction_method": "unsupported",
+            "confidence": 0.0,
+            "requires_review": True,
         }
 
     content = await document.read()
@@ -168,6 +182,11 @@ async def extract_document_text(document: UploadFile = File(...)) -> dict:
         "file_name": filename,
         "full_text": clean_text(extraction.get("text", "")),
         "extraction_method": extraction.get("method", "unknown"),
+        "confidence": extraction.get("confidence", 0.0),
+        "page_count": extraction.get("page_count", 0),
+        "ocr_page_count": extraction.get("ocr_page_count", 0),
+        "requires_review": extraction.get("requires_review", False),
+        "warnings": extraction.get("warnings", []),
     }
 
 
@@ -318,17 +337,16 @@ async def analyze_documents(
     invalid_files = [
         document.filename
         for document in documents
-        if not (
-            document.filename or ""
-        ).lower().endswith(".docx")
+        if Path(document.filename or "").suffix.lower()
+        not in ANALYZABLE_EXTENSIONS
     ]
 
     if invalid_files:
         raise HTTPException(
             status_code=400,
             detail=(
-                "Seuls les documents DOCX sont "
-                "acceptés pour ce test : "
+                "Formats acceptés : DOCX, PDF, PNG, JPG et JPEG. "
+                "Fichiers refusés : "
                 + ", ".join(
                     str(name)
                     for name in invalid_files

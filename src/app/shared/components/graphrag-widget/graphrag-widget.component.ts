@@ -6,6 +6,7 @@ import {
   LucideBot,
   LucideExternalLink,
   LucideMessageCircle,
+  LucideRotateCcw,
   LucideSend,
   LucideSparkles,
   LucideX
@@ -24,6 +25,7 @@ import { GraphRagService } from '../../../core/services/graphrag.service';
     LucideBot,
     LucideExternalLink,
     LucideMessageCircle,
+    LucideRotateCcw,
     LucideSend,
     LucideSparkles,
     LucideX
@@ -37,19 +39,16 @@ export class GraphRagWidgetComponent implements OnInit, OnDestroy {
   loading = false;
   question = '';
   errorMessage = '';
-  messages: GraphRagMessage[] = [
-    {
-      role: 'assistant',
-      text: 'Bonjour ! Posez-moi une question sur les dossiers RH, la GED, ADWYA ou Kilani Groupe.'
-    }
-  ];
+  messages: GraphRagMessage[];
 
   private routeSubscription?: Subscription;
 
   constructor(
     private router: Router,
     private graphRagService: GraphRagService
-  ) {}
+  ) {
+    this.messages = this.graphRagService.conversation;
+  }
 
   ngOnInit(): void {
     this.updateVisibility(this.router.url);
@@ -70,10 +69,23 @@ export class GraphRagWidgetComponent implements OnInit, OnDestroy {
     this.open = false;
   }
 
+  resetConversation(): void {
+    if (this.loading) return;
+    this.graphRagService.resetConversation();
+    this.errorMessage = '';
+    this.question = '';
+  }
+
+  useSuggestion(suggestion: string): void {
+    if (this.loading) return;
+    this.question = suggestion;
+    this.send();
+  }
+
   send(): void {
     const question = this.question.trim();
     if (question.length < 3 || this.loading) return;
-    const history = this.messages.slice(-10).map(message => ({
+    const history = this.messages.slice(-20).map(message => ({
       role: message.role,
       content: message.text
     }));

@@ -37,6 +37,14 @@ export interface DocumentAnalysisResult {
     employee_matricule: string | null;
     employee_name: string | null;
   };
+  text_extraction: {
+    method: string;
+    confidence: number;
+    page_count: number;
+    ocr_page_count: number;
+    requires_review: boolean;
+    warnings: string[];
+  };
   full_text: string;
   text_preview: string;
   status: 'pending_validation' | 'approved' | 'rejected';

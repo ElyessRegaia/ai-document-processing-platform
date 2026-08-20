@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  GraphRagMessage,
   GraphRagResponse,
   GraphRagStatus,
   GraphRagHistoryMessage
@@ -14,6 +15,20 @@ export class GraphRagService {
 
   constructor(private http: HttpClient) {}
 
+  readonly conversation: GraphRagMessage[] = [
+    {
+      role: 'assistant',
+      text: 'Bonjour ! Je suis votre assistant documentaire RH. Décrivez ce que vous cherchez, même avec vos propres mots : je peux vous poser une question si une précision est nécessaire.'
+    }
+  ];
+
+  resetConversation(): void {
+    this.conversation.splice(0, this.conversation.length, {
+      role: 'assistant',
+      text: 'Nouvelle conversation démarrée. Comment puis-je vous aider ?'
+    });
+  }
+
   status(): Observable<GraphRagStatus> {
     return this.http.get<GraphRagStatus>(`${this.baseUrl}/status`);
   }
@@ -24,7 +39,7 @@ export class GraphRagService {
   ): Observable<GraphRagResponse> {
     return this.http.post<GraphRagResponse>(`${this.baseUrl}/chat`, {
       question,
-      history: history.slice(-10)
+      history: history.slice(-20)
     });
   }
 }

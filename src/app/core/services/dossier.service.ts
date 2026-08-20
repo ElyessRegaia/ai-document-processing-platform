@@ -124,4 +124,14 @@ export class DossierService {
       { decision }
     );
   }
+
+  correctOcrText(
+    documentId: number,
+    texteCorrige: string
+  ): Observable<StoredDocument> {
+    return this.http.post<StoredDocument>(
+      `${this.apiUrl}/api/documents/${documentId}/ocr-text`,
+      { texteCorrige }
+    );
+  }
 }

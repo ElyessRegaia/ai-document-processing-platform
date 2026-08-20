@@ -188,6 +188,34 @@ class DossierServiceImplTest {
                 .isEqualTo("Avertissement pour absence injustifiée");
     }
 
+    @Test
+    void correctionOcrUpdatesExtractedTextBeforeHumanValidation() {
+        Dossier folder = dossier(10L, "0074", "MARIEM", "ABBASSI");
+        DocumentEntity document = analyzedDocument(
+                DocumentImportMode.TARGETED_AI,
+                folder,
+                folder
+        );
+        Utilisateur user = document.getNumerisePar();
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+        when(utilisateurRepository.findByEmail(user.getEmail()))
+                .thenReturn(Optional.of(user));
+        when(documentRepository.save(any(DocumentEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DocumentResponseDto response = service.correctOcrText(
+                document.getId(),
+                "Texte OCR corrigé par le responsable RH",
+                user.getEmail(),
+                "127.0.0.1"
+        );
+
+        assertThat(response.texteExtrait())
+                .isEqualTo("Texte OCR corrigé par le responsable RH");
+        assertThat(response.statutValidation()).isEqualTo("EN_ATTENTE");
+    }
+
     private void mockValidationDependencies(DocumentEntity document) {
         Utilisateur user = document.getNumerisePar();
         TypeDocument finalType = type(5L, "PIECE_ADMIN", "Pièce administrative");

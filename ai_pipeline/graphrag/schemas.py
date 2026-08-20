@@ -10,6 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 GraphIntent = Literal[
     "CONVERSATION",
     "EMPLOYEE_COUNT",
+    "DOCUMENT_COUNT",
+    "EMPLOYEE_DOCUMENT_RANKING",
+    "EMPLOYEE_PROFILE",
     "MISSING_DOCUMENTS",
     "EMPLOYEE_DOCUMENTS",
     "TYPE_OR_SERVICE",
@@ -26,7 +29,7 @@ class StrictSchema(BaseModel):
 class GraphRagRequest(StrictSchema):
     question: str = Field(min_length=3, max_length=1000)
     allowed_dossier_ids: list[int] | None = None
-    history: list["ConversationMessage"] = Field(default_factory=list, max_length=10)
+    history: list["ConversationMessage"] = Field(default_factory=list, max_length=20)
 
 
 class ConversationMessage(StrictSchema):
@@ -61,6 +64,8 @@ class GraphRagResponse(StrictSchema):
     confidence: Literal["HIGH", "MEDIUM", "LOW"]
     sources: list[GraphRagSource]
     suggestions: list[str]
+    needs_clarification: bool = False
+    clarification_question: str | None = None
     warning: str | None = None
 
 

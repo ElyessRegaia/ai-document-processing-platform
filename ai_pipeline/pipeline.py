@@ -50,6 +50,11 @@ def process_document_with_matching(file_path, employees_df):
         "text_extraction": {
             "method": extraction["method"],
             "confidence": extraction["confidence"],
+            "page_count": extraction.get("page_count", 1),
+            "ocr_page_count": extraction.get("ocr_page_count", 0),
+            "requires_review": extraction.get("requires_review", False),
+            "pages": extraction.get("pages", []),
+            "warnings": extraction.get("warnings", []),
         },
         "classification": classification,
         "extracted_fields": extracted_fields,

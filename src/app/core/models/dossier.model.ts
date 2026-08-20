@@ -36,6 +36,11 @@ export interface StoredDocument {
   scoreCompletude: number | null;
   scoreMatching: number | null;
   texteExtrait: string | null;
+  methodeExtraction: string | null;
+  scoreOcr: number | null;
+  nombrePages: number | null;
+  pagesOcr: number | null;
+  revisionOcrRequise: boolean | null;
   nomFichier: string;
   format: string;
   tailleOctets: number;

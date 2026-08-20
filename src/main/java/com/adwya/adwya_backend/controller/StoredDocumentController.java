@@ -2,6 +2,7 @@ package com.adwya.adwya_backend.controller;
 
 import com.adwya.adwya_backend.dto.DocumentResponseDto;
 import com.adwya.adwya_backend.dto.DocumentValidationRequestDto;
+import com.adwya.adwya_backend.dto.OcrCorrectionRequestDto;
 import com.adwya.adwya_backend.service.DossierService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -80,6 +81,21 @@ public class StoredDocumentController {
         return dossierService.validateDocument(
                 documentId,
                 body.decision(),
+                authentication.getName(),
+                request.getRemoteAddr()
+        );
+    }
+
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAuthority('PERM_VALIDER_DOCUMENTS_COMPLET')")
+    @PostMapping("/{documentId}/ocr-text")
+    public DocumentResponseDto correctOcrText(
+            @PathVariable Long documentId,
+            @Valid @RequestBody OcrCorrectionRequestDto body,
+            Authentication authentication,
+            HttpServletRequest request) {
+        return dossierService.correctOcrText(
+                documentId,
+                body.texteCorrige(),
                 authentication.getName(),
                 request.getRemoteAddr()
         );

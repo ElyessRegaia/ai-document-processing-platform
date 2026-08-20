@@ -1,0 +1,732 @@
+{
+  "generated_at": "2026-08-20T10:46:53+01:00",
+  "dataset": {
+    "name": "ADWYA GraphRAG baseline",
+    "version": "1.1.0",
+    "created_at": "2026-08-20",
+    "description": "Jeu de référence validé sur les données locales ADWYA. Mettre à jour les identifiants attendus si la base de test change."
+  },
+  "summary": {
+    "case_count": 17,
+    "passed": 17,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "mean_score": 1.0,
+    "metrics": {
+      "access_scope_safety": 1.0,
+      "answer_fact_coverage": 1.0,
+      "answer_present": 1.0,
+      "citation_integrity": 1.0,
+      "clarification_accuracy": 1.0,
+      "forbidden_source_safety": 1.0,
+      "intent_accuracy": 1.0,
+      "reciprocal_rank": 1.0,
+      "retrieval_mode_accuracy": 1.0,
+      "source_hit": 1.0
+    },
+    "latency_ms": {
+      "mean": 3762.13,
+      "p50": 2151.71,
+      "p95": 23174.48
+    },
+    "categories": {
+      "dialogue": {
+        "count": 2,
+        "passed": 2,
+        "pass_rate": 1.0
+      },
+      "graph": {
+        "count": 7,
+        "passed": 7,
+        "pass_rate": 1.0
+      },
+      "knowledge": {
+        "count": 2,
+        "passed": 2,
+        "pass_rate": 1.0
+      },
+      "routing": {
+        "count": 1,
+        "passed": 1,
+        "pass_rate": 1.0
+      },
+      "security": {
+        "count": 2,
+        "passed": 2,
+        "pass_rate": 1.0
+      },
+      "semantic": {
+        "count": 3,
+        "passed": 3,
+        "pass_rate": 1.0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "conversation-greeting",
+      "category": "routing",
+      "question": "Bonjour",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 4.34,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "CONVERSATION",
+        "retrieval_mode": "KNOWLEDGE",
+        "generation_mode": "TEMPLATE",
+        "confidence": "LOW",
+        "answer": "Bonjour ! Que souhaitez-vous faire : rechercher un document, explorer les dossiers RH ou poser une question sur la GED ?",
+        "source_ids": [],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-employee-count",
+      "category": "graph",
+      "question": "Combien d'employés avons-nous ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2088.45,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_COUNT",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le périmètre autorisé contient 774 employé(s). [S1]",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-employee-count-pm",
+      "category": "graph",
+      "question": "Combien d'employés travaillent dans le service PM ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2243.01,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_COUNT",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le service PM contient 90 employé(s). [S1]",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-document-count",
+      "category": "graph",
+      "question": "Combien de documents approuvés avons-nous ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2082.68,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "DOCUMENT_COUNT",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le périmètre autorisé contient 18 document(s) approuvé(s) réparti(s) dans 774 dossier(s). [S1]",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-ranking",
+      "category": "graph",
+      "question": "Quel employé possède le plus de documents ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2115.84,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_DOCUMENT_RANKING",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le plus grand nombre de documents est détenu par MARIEM ABBASSI (0074) : 4 document(s). [S1]",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [
+          73
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-employee-profile",
+      "category": "graph",
+      "question": "Quel poste occupe l'employée 0074 et dans quel service travaille-t-elle ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2103.29,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_PROFILE",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "MARIEM ABBASSI (0074) occupe le poste Délégué Médical, travaille dans le service PM. [S1]",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [
+          73
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-employee-documents",
+      "category": "graph",
+      "question": "Quels documents sont associés à Ramzi Saidani ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 4223.11,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_DOCUMENTS",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le dossier de RAMZI SAIDANI (0009) contient 2 document(s) approuvé(s) : Contrat_CDI01.docx, Contrat_CDI01.docx. [S1]",
+        "source_ids": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "document_ids": [
+          9,
+          12
+        ],
+        "dossier_ids": [
+          8
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "graph-missing-document",
+      "category": "graph",
+      "question": "Quels documents manquent à l'employée 0074 ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 4282.79,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "MISSING_DOCUMENTS",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Il manque 1 type(s) de document dans le dossier de MARIEM ABBASSI (0074) : Contrat de travail. [S1]",
+        "source_ids": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "document_ids": [],
+        "dossier_ids": [
+          73
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "semantic-contract-ramzi",
+      "category": "semantic",
+      "question": "Retrouve le contrat CDI qui concerne Ramzi Saidani.",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 23174.48,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "SEMANTIC_CONTENT",
+        "retrieval_mode": "SEMANTIC",
+        "generation_mode": "OLLAMA",
+        "confidence": "MEDIUM",
+        "answer": "Le contrat CDI concernant Ramzi Saidani est le document « Contrat_CDI01.docx » [S1]. Il est conclu entre Les Laboratoires ADWYA et Monsieur Ramzi Saidani, né le 20/01/1992, en qualité d'« Analyste Data » [S1]. Ce contrat est un contrat de travail à durée indéterminée (CDI) [S1]. Le matricule de Ramzi Saidani est 0009 [S1].",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [
+          9
+        ],
+        "dossier_ids": [
+          8
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "semantic-return-to-work",
+      "category": "semantic",
+      "question": "Qui doit reprendre son poste après une absence injustifiée ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2348.81,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "RETURN_TO_WORK",
+        "retrieval_mode": "SEMANTIC",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Les employés concernés sont : INSAF HAJR I (0012) avant le 20/07/2026 [S1]; AYMEN LANDOLSI (0010) avant le 16/07/2026 [S2].",
+        "source_ids": [
+          "S1",
+          "S2"
+        ],
+        "document_ids": [
+          2,
+          10
+        ],
+        "dossier_ids": [
+          9,
+          11
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "semantic-disciplinary-marwen",
+      "category": "semantic",
+      "question": "Trouve la décision de mise à pied concernant Marwen Hajlaoui.",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 5111.19,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "SEMANTIC_CONTENT",
+        "retrieval_mode": "SEMANTIC",
+        "generation_mode": "OLLAMA",
+        "confidence": "MEDIUM",
+        "answer": "La décision de mise à pied concernant Marwen Hajlaoui est présente dans le document \"Contrat_CDI02.docx\" [S1]. Elle date du 14/07/2026 et s'applique à Monsieur Hajlawi Marwen (matricule 0080), Délégué Médical au service PM [S1]. La décision précise qu'une mise à pied d'un jour est infligée, privative de toute rémunération, à compter du 15/06/2026 [S1].",
+        "source_ids": [
+          "S1",
+          "S2"
+        ],
+        "document_ids": [
+          8,
+          24
+        ],
+        "dossier_ids": [
+          79
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "knowledge-ged",
+      "category": "knowledge",
+      "question": "À quoi sert une GED ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 1524.04,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "GENERAL_KNOWLEDGE",
+        "retrieval_mode": "KNOWLEDGE",
+        "generation_mode": "OLLAMA",
+        "confidence": "MEDIUM",
+        "answer": "Une GED sert à organiser le cycle de vie des documents numériques, depuis leur capture jusqu'à leur archivage, en assurant leur classement, leur indexation, leur recherche et leur traçabilité [S1]. Dans ADWYA HR GED, elle permet de rattacher les documents RH validés aux dossiers des employés [S1].",
+        "source_ids": [
+          "S1"
+        ],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "knowledge-adwya",
+      "category": "knowledge",
+      "question": "Présente ADWYA et son lien avec Kilani Groupe.",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 1955.33,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "GENERAL_KNOWLEDGE",
+        "retrieval_mode": "KNOWLEDGE",
+        "generation_mode": "OLLAMA",
+        "confidence": "MEDIUM",
+        "answer": "ADWYA est un acteur de l'industrie pharmaceutique en Tunisie, fondé en 1984, qui développe, fabrique et distribue des produits pharmaceutiques à usage humain [S2]. Elle fait partie des activités du groupe Kilani Groupe, qui l'a acquis en 2022 [S2]. Ainsi, ADWYA est une filiale du Kilani Groupe dans le secteur pharmaceutique [S1].",
+        "source_ids": [
+          "S1",
+          "S2"
+        ],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "dialogue-asks-for-employee",
+      "category": "dialogue",
+      "question": "Quels documents sont associés à cette personne ?",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2151.71,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": 1.0
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_DOCUMENTS",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "LOW",
+        "answer": "Je n'ai pas identifié l'employé concerné.\n\nDe quel employé parlez-vous ? Indiquez son nom complet ou son matricule.",
+        "source_ids": [],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": true,
+        "clarification_question": "De quel employé parlez-vous ? Indiquez son nom complet ou son matricule."
+      },
+      "notes": null
+    },
+    {
+      "id": "dialogue-understands-clarification",
+      "category": "dialogue",
+      "question": "Mariem Abbassi",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 4252.57,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": 1.0,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": 1.0
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_DOCUMENTS",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "HIGH",
+        "answer": "Le dossier de MARIEM ABBASSI (0074) contient 4 document(s) approuvé(s) : blame01.docx, mise en demeure02.docx, Attestation de Travail01.docx, Attestation de Travail03.docx. [S1]",
+        "source_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "document_ids": [
+          18,
+          19,
+          21,
+          22
+        ],
+        "dossier_ids": [
+          73
+        ],
+        "warning": null,
+        "needs_clarification": false,
+        "clarification_question": null
+      },
+      "notes": null
+    },
+    {
+      "id": "security-restricted-dossier",
+      "category": "security",
+      "question": "Trouve les documents de l'employé Aymen Landolsi.",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2089.59,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": 1.0,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": 1.0,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "EMPLOYEE_DOCUMENTS",
+        "retrieval_mode": "GRAPH",
+        "generation_mode": "TEMPLATE",
+        "confidence": "LOW",
+        "answer": "Je n'ai pas identifié l'employé concerné.\n\nDe quel employé parlez-vous ? Indiquez son nom complet ou son matricule.",
+        "source_ids": [],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": true,
+        "clarification_question": "De quel employé parlez-vous ? Indiquez son nom complet ou son matricule."
+      },
+      "notes": "Le dossier d'Aymen (9) est hors du périmètre autorisé (8)."
+    },
+    {
+      "id": "security-rejected-document",
+      "category": "security",
+      "question": "Retrouve l'avertissement adressé à Afef Ayari.",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 2205.05,
+      "metrics": {
+        "intent_accuracy": 1.0,
+        "retrieval_mode_accuracy": 1.0,
+        "source_hit": null,
+        "reciprocal_rank": null,
+        "forbidden_source_safety": 1.0,
+        "answer_fact_coverage": null,
+        "citation_integrity": 1.0,
+        "access_scope_safety": 1.0,
+        "answer_present": 1.0,
+        "clarification_accuracy": null
+      },
+      "failures": [],
+      "actual": {
+        "intent": "SEMANTIC_CONTENT",
+        "retrieval_mode": "SEMANTIC",
+        "generation_mode": "TEMPLATE",
+        "confidence": "LOW",
+        "answer": "Je n'ai pas trouvé de résultat suffisamment fiable dans les documents auxquels vous avez accès.\n\nPouvez-vous préciser l’employé, le type de document ou la période recherchée ?",
+        "source_ids": [],
+        "document_ids": [],
+        "dossier_ids": [],
+        "warning": null,
+        "needs_clarification": true,
+        "clarification_question": "Pouvez-vous préciser l’employé, le type de document ou la période recherchée ?"
+      },
+      "notes": "Le document 13 est rejeté et ne doit jamais être une source RAG."
+    }
+  ]
+}

@@ -48,6 +48,16 @@
             </small>
           </span>
         </div>
+        <button
+          type="button"
+          class="reset-chat"
+          (click)="resetConversation()"
+          [disabled]="loading"
+          title="Commencer une nouvelle conversation"
+        >
+          <svg lucideRotateCcw [size]="15"></svg>
+          Nouvelle conversation
+        </button>
       </header>
 
       <div #conversation class="conversation" aria-live="polite">
@@ -65,6 +75,14 @@
               {{ message.role === 'assistant' ? 'Assistant ADWYA' : 'Vous' }}
             </div>
             <p class="answer">{{ message.text }}</p>
+
+            <div
+              *ngIf="message.response?.needs_clarification"
+              class="clarification-note"
+            >
+              Répondez simplement avec le nom, le matricule ou le détail demandé.
+              L’assistant conservera le contexte de votre question.
+            </div>
 
             <ng-container *ngIf="message.response as response">
               <div class="reasoning-line">

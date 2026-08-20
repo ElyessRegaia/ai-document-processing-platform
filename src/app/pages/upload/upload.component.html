@@ -11,13 +11,13 @@
 
   <div class="upload-card">
     <label class="drop-zone" for="document-input">
-      <span class="drop-zone__icon">DOCX</span>
+      <span class="drop-zone__icon">OCR</span>
       <strong>Sélectionner des documents</strong>
-      <span>Fichiers Word numériques uniquement</span>
+      <span>Word, PDF numérique ou scanné, PNG et JPEG</span>
       <input
         id="document-input"
         type="file"
-        accept=".docx"
+        accept=".docx,.pdf,.png,.jpg,.jpeg"
         multiple
         (change)="selectFiles($event)"
       />
@@ -132,6 +132,13 @@
                   ? result.matching.employee_name
                   : 'Non trouvé'
               }}
+            </strong>
+          </div>
+          <div>
+            <span>Extraction</span>
+            <strong>
+              {{ result.text_extraction.method }}
+              · {{ formatPercent(result.text_extraction.confidence) }}
             </strong>
           </div>
         </div>

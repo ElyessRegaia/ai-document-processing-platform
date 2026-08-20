@@ -1,7 +1,14 @@
 export type GraphRagIntent =
+  | 'CONVERSATION'
+  | 'EMPLOYEE_COUNT'
+  | 'DOCUMENT_COUNT'
+  | 'EMPLOYEE_DOCUMENT_RANKING'
+  | 'EMPLOYEE_PROFILE'
   | 'MISSING_DOCUMENTS'
   | 'EMPLOYEE_DOCUMENTS'
   | 'TYPE_OR_SERVICE'
+  | 'GENERAL_KNOWLEDGE'
+  | 'RETURN_TO_WORK'
   | 'SEMANTIC_CONTENT';
 
 export type RetrievalMode = 'GRAPH' | 'SEMANTIC' | 'HYBRID' | 'KNOWLEDGE';
@@ -37,6 +44,8 @@ export interface GraphRagResponse {
   confidence: ConfidenceLevel;
   sources: GraphRagSource[];
   suggestions: string[];
+  needs_clarification: boolean;
+  clarification_question: string | null;
   warning: string | null;
 }
 

@@ -6,6 +6,9 @@
         <strong>Assistant ADWYA</strong>
         <small><i></i> GraphRAG disponible</small>
       </span>
+      <button type="button" (click)="resetConversation()" aria-label="Nouvelle conversation" title="Nouvelle conversation">
+        <svg lucideRotateCcw [size]="17"></svg>
+      </button>
       <button type="button" (click)="close()" aria-label="Fermer le mini assistant">
         <svg lucideX [size]="18"></svg>
       </button>
@@ -22,6 +25,14 @@
             {{ response.retrieval_mode === 'GRAPH' ? 'Graphe RH' : response.retrieval_mode === 'HYBRID' ? 'Graphe + contenu' : response.retrieval_mode === 'KNOWLEDGE' ? 'Connaissances vérifiées' : 'Contenu documentaire' }}
             · {{ response.sources.length }} source(s)
           </small>
+          <div *ngIf="message.response?.suggestions?.length" class="mini-suggestions">
+            <button
+              *ngFor="let suggestion of message.response?.suggestions"
+              type="button"
+              (click)="useSuggestion(suggestion)"
+              [disabled]="loading"
+            >{{ suggestion }}</button>
+          </div>
         </div>
       </article>
       <article *ngIf="loading">

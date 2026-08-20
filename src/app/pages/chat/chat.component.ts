@@ -9,6 +9,7 @@ import {
   LucideFileText,
   LucideFolderOpen,
   LucideLockKeyhole,
+  LucideRotateCcw,
   LucideSend,
   LucideShieldCheck,
   LucideSparkles
@@ -36,6 +37,7 @@ import { GraphRagService } from '../../core/services/graphrag.service';
     LucideFileText,
     LucideFolderOpen,
     LucideLockKeyhole,
+    LucideRotateCcw,
     LucideSend,
     LucideShieldCheck,
     LucideSparkles
@@ -53,12 +55,7 @@ export class ChatComponent implements OnInit {
   errorMessage = '';
   status: GraphRagStatus | null = null;
 
-  messages: GraphRagMessage[] = [
-    {
-      role: 'assistant',
-      text: 'Bonjour, je suis l’assistant documentaire RH. Je peux relier les employés, leurs dossiers, les types de documents et le contenu approuvé.'
-    }
-  ];
+  messages: GraphRagMessage[];
 
   readonly examples = [
     {
@@ -91,7 +88,9 @@ export class ChatComponent implements OnInit {
   constructor(
     private graphRagService: GraphRagService,
     private dossierService: DossierService
-  ) {}
+  ) {
+    this.messages = this.graphRagService.conversation;
+  }
 
   ngOnInit(): void {
     this.graphRagService.status().subscribe({
@@ -110,7 +109,7 @@ export class ChatComponent implements OnInit {
     const question = this.question.trim();
     if (question.length < 3 || this.loading) return;
 
-    const history = this.messages.slice(-10).map(message => ({
+    const history = this.messages.slice(-20).map(message => ({
       role: message.role,
       content: message.text
     }));
@@ -137,6 +136,14 @@ export class ChatComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  resetConversation(): void {
+    if (this.loading) return;
+    this.graphRagService.resetConversation();
+    this.expandedResponses.clear();
+    this.errorMessage = '';
+    this.question = '';
   }
 
   onComposerKeydown(event: Event): void {

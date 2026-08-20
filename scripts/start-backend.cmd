@@ -2,8 +2,6 @@
 setlocal
 cd /d "%~dp0.."
 
-set "MAVEN_USER_HOME=%CD%\.tools\maven-home"
-
 if exist ".tools\jdk17" (
   for /d %%D in (".tools\jdk17\*") do set "JAVA_HOME=%%~fD"
   set "PATH=%JAVA_HOME%\bin;%PATH%"

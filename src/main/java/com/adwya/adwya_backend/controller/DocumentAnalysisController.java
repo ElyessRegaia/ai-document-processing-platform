@@ -16,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
@@ -23,6 +25,10 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
 public class DocumentAnalysisController {
+
+    private static final Set<String> ANALYZABLE_EXTENSIONS = Set.of(
+            ".docx", ".pdf", ".png", ".jpg", ".jpeg"
+    );
 
     private final DossierService dossierService;
 
@@ -55,13 +61,15 @@ public class DocumentAnalysisController {
             String filename = document.getOriginalFilename();
             return document.isEmpty()
                     || filename == null
-                    || !filename.toLowerCase().endsWith(".docx");
+                    || ANALYZABLE_EXTENSIONS.stream().noneMatch(
+                            filename.toLowerCase(Locale.ROOT)::endsWith
+                    );
         });
 
         if (invalidDocument) {
             throw new ResponseStatusException(
                     BAD_REQUEST,
-                    "Seuls les documents DOCX non vides sont acceptés"
+                    "Formats acceptés : DOCX, PDF, PNG, JPG et JPEG non vides"
             );
         }
     }

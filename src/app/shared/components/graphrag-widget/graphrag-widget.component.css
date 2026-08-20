@@ -4,7 +4,7 @@
 .assistant-launcher.open { padding-inline: 16px; }
 .launcher-spark { margin-right: -7px; transform: translateY(-9px); }
 .widget-panel { position: fixed; right: 28px; bottom: 86px; z-index: 81; display: flex; width: 390px; height: min(610px, calc(100vh - 120px)); overflow: hidden; flex-direction: column; border: 1px solid #dedfee; border-radius: 22px; background: #fff; box-shadow: 0 24px 65px rgba(30,25,85,.24); animation: show .18s ease-out; }
-.widget-panel header { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 11px; padding: 16px 17px; color: #fff; background: linear-gradient(135deg,#6252ed,#4635d2); }
+.widget-panel header { display: grid; grid-template-columns: 42px 1fr auto auto; align-items: center; gap: 8px; padding: 16px 17px; color: #fff; background: linear-gradient(135deg,#6252ed,#4635d2); }
 .bot-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: rgba(255,255,255,.17); }
 .widget-panel header strong,.widget-panel header small { display: block; }
 .widget-panel header strong { font-size: 14px; }
@@ -18,6 +18,10 @@
 .widget-messages article.user > div { border: 0; border-radius: 14px 5px 14px 14px; color: #fff; background: #5a49e7; }
 .widget-messages p { margin: 0; font-size: 12px; line-height: 1.55; white-space: pre-line; }
 .widget-messages small { display: block; margin-top: 7px; color: #8176e8; font-size: 9px; font-weight: 700; }
+.mini-suggestions { display: flex; max-width: 100% !important; flex-wrap: wrap; gap: 6px; margin-top: 9px; padding: 0 !important; border: 0 !important; background: transparent !important; }
+.mini-suggestions button { padding: 6px 8px; border: 1px solid #dcd8ff; border-radius: 9px; color: #5143d5; background: #f7f5ff; font-size: 9px; line-height: 1.35; text-align: left; cursor: pointer; }
+.mini-suggestions button:hover:not(:disabled) { border-color: #968cf5; background: #efedff; }
+.mini-suggestions button:disabled { opacity: .5; cursor: wait; }
 .mini-avatar { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #5848e7; background: #eae8ff; }
 .widget-panel form { display: grid; grid-template-columns: 1fr 42px; align-items: end; gap: 8px; padding: 12px 14px 7px; border-top: 1px solid #e8e9ef; }
 .widget-panel textarea { resize: none; padding: 11px 12px; border: 1px solid #dcdfea; border-radius: 12px; outline: 0; font: inherit; font-size: 12px; }

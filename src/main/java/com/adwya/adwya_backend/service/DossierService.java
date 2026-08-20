@@ -56,6 +56,13 @@ public interface DossierService {
             String ipAddress
     );
 
+    DocumentResponseDto correctOcrText(
+            Long documentId,
+            String correctedText,
+            String authenticatedEmail,
+            String ipAddress
+    );
+
     JsonNode smartImport(
             List<MultipartFile> documents,
             String authenticatedEmail,

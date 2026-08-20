@@ -17,6 +17,9 @@ import { DossierService } from '../../core/services/dossier.service';
   styleUrls: ['./upload.component.css']
 })
 export class UploadComponent {
+  private readonly supportedExtensions = new Set([
+    'docx', 'pdf', 'png', 'jpg', 'jpeg'
+  ]);
   readonly selectedFiles = signal<File[]>([]);
   readonly analyzing = signal(false);
   readonly errorMessage = signal('');
@@ -34,11 +37,15 @@ export class UploadComponent {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     const invalidFiles = files.filter(
-      file => !file.name.toLowerCase().endsWith('.docx')
+      file => !this.supportedExtensions.has(
+        file.name.toLowerCase().split('.').pop() ?? ''
+      )
     );
 
     if (invalidFiles.length > 0) {
-      this.errorMessage.set('Seuls les fichiers DOCX sont acceptés.');
+      this.errorMessage.set(
+        'Formats acceptés : DOCX, PDF, PNG, JPG et JPEG.'
+      );
       input.value = '';
       return;
     }

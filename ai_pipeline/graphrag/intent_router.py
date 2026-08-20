@@ -20,7 +20,7 @@ def normalize_question(value: str) -> str:
 
 def route_intent(question: str) -> GraphIntent:
     normalized = normalize_question(question)
-    if normalized in {
+    conversational = {
         "salut",
         "bonjour",
         "bonsoir",
@@ -30,12 +30,85 @@ def route_intent(question: str) -> GraphIntent:
         "merci beaucoup",
         "comment vas tu",
         "ca va",
+    }
+    if normalized in conversational:
+        return "CONVERSATION"
+
+    if normalized in {
+        "ok",
+        "d accord",
+        "compris",
+        "tres bien",
+        "parfait",
+        "oui",
+        "non",
     }:
         return "CONVERSATION"
+
+    has_employee = any(
+        word in normalized
+        for word in ("employe", "employee", "salarie", "personnel")
+    )
+    has_document = any(
+        word in normalized
+        for word in ("document", "documents", "piece", "pieces", "fichier")
+    )
+    explicit_content_search = any(
+        expression in normalized
+        for expression in (
+            "retrouve",
+            "trouve",
+            "recherche",
+            "cherche",
+            "montre moi",
+            "affiche",
+        )
+    ) and any(
+        expression in normalized
+        for expression in (
+            "contrat",
+            "cdi",
+            "cdd",
+            "attestation",
+            "avertissement",
+            "blame",
+            "mise a pied",
+            "suspension",
+            "questionnaire disciplinaire",
+            "decision",
+            "bulletin de paie",
+            "fiche de paie",
+        )
+    )
+    if explicit_content_search:
+        return "SEMANTIC_CONTENT"
+    ranking_markers = (
+        "le plus de",
+        "la plus de",
+        "plus grand nombre",
+        "plus grande quantite",
+        "maximum de",
+        "le moins de",
+        "moins de documents",
+        "aucun document",
+        "sans document",
+        "classement des employes",
+        "classe les employes",
+        "trie les employes",
+        "top employe",
+        "top des employes",
+    )
+    if has_document and any(marker in normalized for marker in ranking_markers):
+        return "EMPLOYEE_DOCUMENT_RANKING"
+
     if any(word in normalized for word in ("combien", "nombre", "total")) and any(
-        word in normalized for word in ("employe", "salarie", "personnel")
+        word in normalized for word in ("employe", "employee", "salarie", "personnel")
     ):
         return "EMPLOYEE_COUNT"
+    if has_document and any(
+        word in normalized for word in ("combien", "nombre", "total")
+    ):
+        return "DOCUMENT_COUNT"
     if "document" in normalized and any(
         word in normalized for word in ("manqu", "absent", "incomplet")
     ):
@@ -45,6 +118,38 @@ def route_intent(question: str) -> GraphIntent:
         for word in ("dossier", "employe", "possede", "rattache", "associe")
     ):
         return "EMPLOYEE_DOCUMENTS"
+    if (has_employee and any(
+        expression in normalized
+        for expression in (
+            "quel poste",
+            "quelle fonction",
+            "quel service",
+            "quel departement",
+            "quel site",
+            "quelle societe",
+            "travaille ou",
+            "travaille dans",
+            "profil de",
+            "informations sur",
+            "info sur",
+        )
+    )) or any(
+        expression in normalized
+        for expression in (
+            "poste de",
+            "fonction de",
+            "service de",
+            "departement de",
+            "site de",
+            "profil de",
+            "dans quel service",
+            "dans quel departement",
+            "ou travaille",
+            "quel poste occupe",
+            "quelle fonction occupe",
+        )
+    ):
+        return "EMPLOYEE_PROFILE"
     if any(
         expression in normalized
         for expression in (

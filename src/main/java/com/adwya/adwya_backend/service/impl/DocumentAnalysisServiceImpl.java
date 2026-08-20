@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
@@ -33,9 +34,7 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
             for (MultipartFile document : documents) {
                 multipartBody
                         .part("documents", asResource(document))
-                        .contentType(MediaType.parseMediaType(
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                        ));
+                        .contentType(mediaTypeFor(document.getOriginalFilename()));
             }
 
             return aiServiceRestClient
@@ -70,9 +69,7 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
 
         multipartBody
                 .part("documents", resource)
-                .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                ));
+                .contentType(mediaTypeFor(filename));
 
         try {
             return aiServiceRestClient
@@ -102,7 +99,7 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
 
         multipartBody
                 .part("document", resource)
-                .contentType(MediaType.APPLICATION_OCTET_STREAM);
+                .contentType(mediaTypeFor(filename));
 
         try {
             return aiServiceRestClient
@@ -132,5 +129,26 @@ public class DocumentAnalysisServiceImpl implements DocumentAnalysisService {
                         : "document.docx";
             }
         };
+    }
+
+    private MediaType mediaTypeFor(String filename) {
+        String normalized = filename == null
+                ? ""
+                : filename.toLowerCase(Locale.ROOT);
+        if (normalized.endsWith(".pdf")) {
+            return MediaType.APPLICATION_PDF;
+        }
+        if (normalized.endsWith(".png")) {
+            return MediaType.IMAGE_PNG;
+        }
+        if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+            return MediaType.IMAGE_JPEG;
+        }
+        if (normalized.endsWith(".docx")) {
+            return MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            );
+        }
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 }

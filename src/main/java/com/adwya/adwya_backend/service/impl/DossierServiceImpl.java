@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import tools.jackson.databind.JsonNode;
@@ -64,6 +65,10 @@ public class DossierServiceImpl implements DossierService {
             "png", "image/png",
             "jpg", "image/jpeg",
             "jpeg", "image/jpeg"
+    );
+
+    private static final Set<String> ANALYZABLE_EXTENSIONS = Set.of(
+            "docx", "pdf", "png", "jpg", "jpeg"
     );
 
     private static final Map<String, List<String>> REQUIRED_MANUAL_FIELDS =
@@ -229,7 +234,7 @@ public class DossierServiceImpl implements DossierService {
                             + dossier.getMatricule(),
                     ipAddress
             );
-        } else if ("docx".equals(validated.extension())) {
+        } else if (ANALYZABLE_EXTENSIONS.contains(validated.extension())) {
             analyzeAndApply(document, validated.content(), user, ipAddress);
         }
 
@@ -322,9 +327,10 @@ public class DossierServiceImpl implements DossierService {
                     "Un document saisi manuellement est déjà validé"
             );
         }
-        if (!"docx".equalsIgnoreCase(document.getFormat())) {
+        if (!ANALYZABLE_EXTENSIONS.contains(
+                document.getFormat().toLowerCase(Locale.ROOT))) {
             throw new InvalidDocumentException(
-                    "L'analyse intelligente est actuellement disponible pour les fichiers DOCX"
+                    "L'analyse intelligente accepte DOCX, PDF, PNG, JPG et JPEG"
             );
         }
 
@@ -404,6 +410,44 @@ public class DossierServiceImpl implements DossierService {
             notificationService.notifyDocumentRefuse(document.getNomFichier(), document.getId(), nomActeur);
         }
 
+        return toDocumentResponse(document);
+    }
+
+    @Override
+    @Transactional
+    public DocumentResponseDto correctOcrText(
+            Long documentId,
+            String correctedText,
+            String authenticatedEmail,
+            String ipAddress) {
+        DocumentEntity document = findDocument(documentId);
+        Utilisateur user = findAuthenticatedUser(authenticatedEmail);
+        if (!"ANALYSE".equals(document.getStatutTraitement())
+                && !"APPROUVE".equals(document.getStatutValidation())) {
+            throw new InvalidDocumentException(
+                    "Le document doit être analysé avant de corriger son texte OCR"
+            );
+        }
+        if (!StringUtils.hasText(correctedText)) {
+            throw new InvalidDocumentException(
+                    "Le texte OCR corrigé ne peut pas être vide"
+            );
+        }
+
+        document.setTexteOcr(correctedText.trim());
+        document.setDateMaj(LocalDateTime.now());
+        documentRepository.save(document);
+        if ("APPROUVE".equals(document.getStatutValidation())) {
+            indexApprovedDocumentAfterCommit(document);
+        }
+        audit(
+                user,
+                "CORRECTION_TEXTE_OCR",
+                "DOCUMENT",
+                document.getId(),
+                "Correction humaine du texte extrait par OCR",
+                ipAddress
+        );
         return toDocumentResponse(document);
     }
 
@@ -663,7 +707,35 @@ public class DossierServiceImpl implements DossierService {
             document.setTexteOcr(
                     StringUtils.hasText(fullText) ? fullText : null
             );
-        } catch (RuntimeException error) {
+            ObjectNode analysis = objectMapper.createObjectNode();
+            analysis.set(
+                    "manual_fields",
+                    objectMapper.readTree(document.getChampsManuels())
+            );
+            ObjectNode textExtraction = analysis.putObject("text_extraction");
+            textExtraction.put(
+                    "method",
+                    extraction.path("extraction_method").asText("unknown")
+            );
+            textExtraction.put(
+                    "confidence",
+                    extraction.path("confidence").asDouble(0)
+            );
+            textExtraction.put(
+                    "page_count",
+                    extraction.path("page_count").asInt(0)
+            );
+            textExtraction.put(
+                    "ocr_page_count",
+                    extraction.path("ocr_page_count").asInt(0)
+            );
+            textExtraction.put(
+                    "requires_review",
+                    extraction.path("requires_review").asBoolean(false)
+            );
+            textExtraction.set("warnings", extraction.path("warnings"));
+            document.setResultatAnalyse(analysis.toString());
+        } catch (Exception error) {
             document.setTexteOcr(null);
             log.warn(
                     "Document manuel {} enregistré sans aperçu textuel",
@@ -1021,6 +1093,7 @@ public class DossierServiceImpl implements DossierService {
         String validatedByName = validatedBy == null
                 ? null
                 : validatedBy.getPrenom() + " " + validatedBy.getNom();
+        JsonNode extraction = analysisExtraction(document);
 
         return new DocumentResponseDto(
                 document.getId(),
@@ -1042,6 +1115,19 @@ public class DossierServiceImpl implements DossierService {
                 doubleValue(document.getScoreCompletude()),
                 doubleValue(document.getScoreMatching()),
                 document.getTexteOcr(),
+                extraction.path("method").asText(null),
+                extraction.has("confidence")
+                        ? extraction.path("confidence").asDouble()
+                        : null,
+                extraction.has("page_count")
+                        ? extraction.path("page_count").asInt()
+                        : null,
+                extraction.has("ocr_page_count")
+                        ? extraction.path("ocr_page_count").asInt()
+                        : null,
+                extraction.has("requires_review")
+                        ? extraction.path("requires_review").asBoolean()
+                        : null,
                 document.getNomFichier(),
                 document.getFormat(),
                 document.getTailleOctets(),
@@ -1055,6 +1141,19 @@ public class DossierServiceImpl implements DossierService {
                 document.getDateTraitement(),
                 document.getDateValidation()
         );
+    }
+
+    private JsonNode analysisExtraction(DocumentEntity document) {
+        if (!StringUtils.hasText(document.getResultatAnalyse())) {
+            return objectMapper.createObjectNode();
+        }
+        try {
+            return objectMapper
+                    .readTree(document.getResultatAnalyse())
+                    .path("text_extraction");
+        } catch (Exception ignored) {
+            return objectMapper.createObjectNode();
+        }
     }
 
     private String employeeName(Dossier dossier) {

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from rapidfuzz import fuzz
 
 from ai_pipeline.graph import Neo4jClient, Neo4jSettings
 
@@ -19,6 +22,8 @@ RETURN employee.postgresId AS employee_id,
        employee.fullName AS employee_name,
        employee.service AS service,
        employee.jobTitle AS job_title,
+       employee.site AS site,
+       employee.company AS company,
        dossier.postgresId AS dossier_id
 """
 
@@ -84,6 +89,28 @@ RETURN employee.postgresId AS employee_id,
        dossier.postgresId AS dossier_id
 """
 
+DOCUMENT_STATS_QUERY = """
+MATCH (employee:Employee)-[:HAS_DOSSIER]->(dossier:Dossier)
+WHERE $allowed IS NULL OR dossier.postgresId IN $allowed
+OPTIONAL MATCH (dossier)-[:CONTAINS]->(document:Document)
+RETURN employee.postgresId AS employee_id,
+       employee.matricule AS matricule,
+       employee.fullName AS employee_name,
+       employee.service AS service,
+       dossier.postgresId AS dossier_id,
+       count(DISTINCT document) AS document_count
+ORDER BY document_count DESC, employee.fullName
+"""
+
+DOCUMENT_COUNT_QUERY = """
+MATCH (employee:Employee)-[:HAS_DOSSIER]->(dossier:Dossier)
+WHERE $allowed IS NULL OR dossier.postgresId IN $allowed
+OPTIONAL MATCH (dossier)-[:CONTAINS]->(document:Document)
+RETURN count(DISTINCT document) AS document_count,
+       count(DISTINCT dossier) AS dossier_count,
+       count(DISTINCT employee) AS employee_count
+"""
+
 
 @dataclass(slots=True)
 class RetrievedContext:
@@ -106,6 +133,14 @@ class GraphRetriever:
             return True
         except Exception:
             return False
+
+    def resolve_employee(
+        self,
+        question: str,
+        allowed_dossier_ids: list[int] | None,
+    ) -> dict[str, Any] | None:
+        """Expose la résolution contrôlée pour filtrer une recherche sémantique."""
+        return self._resolve_employee(question, allowed_dossier_ids)
 
     def missing_documents(
         self,
@@ -257,6 +292,125 @@ class GraphRetriever:
             ],
         )
 
+    def document_count(
+        self,
+        _question: str,
+        allowed_dossier_ids: list[int] | None,
+    ) -> RetrievedContext:
+        with self._client() as client:
+            rows = client.read(
+                DOCUMENT_COUNT_QUERY,
+                {"allowed": allowed_dossier_ids},
+            )
+        counts = rows[0] if rows else {
+            "document_count": 0,
+            "dossier_count": 0,
+            "employee_count": 0,
+        }
+        document_count = int(counts.get("document_count") or 0)
+        dossier_count = int(counts.get("dossier_count") or 0)
+        return RetrievedContext(
+            facts={
+                "document_count": document_count,
+                "dossier_count": dossier_count,
+                "employee_count": int(counts.get("employee_count") or 0),
+            },
+            sources=[
+                GraphRagSource(
+                    source_id="G1",
+                    source_type="GRAPH",
+                    label="Documents du périmètre autorisé",
+                    excerpt=(
+                        f"Neo4j contient {document_count} document(s) approuvé(s) "
+                        f"dans {dossier_count} dossier(s) autorisé(s)."
+                    ),
+                )
+            ],
+        )
+
+    def employee_document_ranking(
+        self,
+        question: str,
+        allowed_dossier_ids: list[int] | None,
+    ) -> RetrievedContext:
+        with self._client() as client:
+            rows = client.read(
+                DOCUMENT_STATS_QUERY,
+                {"allowed": allowed_dossier_ids},
+            )
+        normalized = normalize_question(question)
+        top_match = re.search(r"\btop\s+(\d{1,2})\b", normalized)
+        if "sans document" in normalized or "aucun document" in normalized:
+            mode = "ZERO"
+            selected = [row for row in rows if int(row["document_count"]) == 0]
+        elif top_match:
+            mode = "TOP"
+            limit = min(max(int(top_match.group(1)), 1), 20)
+            selected = rows[:limit]
+        elif "moins" in normalized:
+            mode = "LEAST"
+            minimum = min((int(row["document_count"]) for row in rows), default=0)
+            selected = [row for row in rows if int(row["document_count"]) == minimum]
+        else:
+            mode = "MOST"
+            maximum = max((int(row["document_count"]) for row in rows), default=0)
+            selected = [row for row in rows if int(row["document_count"]) == maximum]
+        sources = [
+            GraphRagSource(
+                source_id=f"G{index}",
+                source_type="GRAPH",
+                label=row["employee_name"],
+                dossier_id=row["dossier_id"],
+                employee_name=row["employee_name"],
+                matricule=row["matricule"],
+                excerpt=(
+                    f"Après comparaison de {len(rows)} employé(s) autorisé(s), "
+                    f"{row['employee_name']} ({row['matricule']}) possède "
+                    f"{int(row['document_count'])} document(s) approuvé(s) "
+                    f"pour le critère {mode}."
+                ),
+            )
+            for index, row in enumerate(selected[:12], start=1)
+        ]
+        return RetrievedContext(
+            facts={
+                "ranking_mode": mode,
+                "employees": selected,
+                "total_employees": len(rows),
+                "ranking_computed_on_full_scope": True,
+            },
+            sources=sources,
+        )
+
+    def employee_profile(
+        self,
+        question: str,
+        allowed_dossier_ids: list[int] | None,
+    ) -> RetrievedContext:
+        employee = self._resolve_employee(question, allowed_dossier_ids)
+        if employee is None:
+            return RetrievedContext(facts={"employee_found": False})
+        normalized = normalize_question(question)
+        field_keywords = {
+            "job_title": ("poste", "fonction", "metier"),
+            "service": ("service", "departement", "affectation"),
+            "site": ("site", "lieu", "ou travaille"),
+            "company": ("societe", "entreprise", "filiale"),
+        }
+        requested_fields = [
+            field
+            for field, keywords in field_keywords.items()
+            if any(keyword in normalized for keyword in keywords)
+        ]
+        return RetrievedContext(
+            facts={
+                "employee_found": True,
+                "employee": employee,
+                "requested_fields": requested_fields,
+            },
+            sources=[self._dossier_source(employee)],
+        )
+
     def _resolve_employee(
         self,
         question: str,
@@ -281,6 +435,14 @@ class GraphRetriever:
                 score = 800 + len(name)
             elif reversed_name and reversed_name in normalized_question:
                 score = 800 + len(reversed_name)
+            elif name:
+                fuzzy_score = int(fuzz.partial_ratio(name, normalized_question))
+                recognizable_parts = [part for part in name_parts if len(part) >= 4]
+                if fuzzy_score >= 88 and any(
+                    fuzz.partial_ratio(part, normalized_question) >= 90
+                    for part in recognizable_parts
+                ):
+                    score = 500 + fuzzy_score
             if score:
                 candidates.append((score, employee))
         if not candidates:

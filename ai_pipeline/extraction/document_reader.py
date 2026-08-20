@@ -1,10 +1,14 @@
-"""Lecture du texte des documents numériques pris en charge."""
+"""Lecture des documents numériques et scannés pris en charge."""
 
 import subprocess
 from pathlib import Path
 
-import fitz
 from docx import Document
+
+from ai_pipeline.extraction.ocr import (
+    extract_text_from_image_with_ocr,
+    extract_text_from_pdf_with_ocr,
+)
 
 
 def extract_text_from_docx(file_path):
@@ -31,14 +35,8 @@ def extract_text_from_docx(file_path):
 
 
 def extract_text_from_pdf(file_path):
-    """Extrait le texte d'un PDF numérique, sans OCR."""
-    parts = []
-
-    with fitz.open(file_path) as pdf:
-        for page in pdf:
-            parts.append(page.get_text())
-
-    return "\n".join(parts)
+    """Extrait un PDF natif et OCRise uniquement ses pages scannées."""
+    return extract_text_from_pdf_with_ocr(file_path)["text"]
 
 
 def extract_text_from_doc(file_path):
@@ -62,25 +60,46 @@ def extract_text(file_path):
 
     if extension == ".docx":
         text = extract_text_from_docx(file_path)
-        method = "docx_parser"
+        result = {
+            "text": text,
+            "method": "docx_parser",
+            "confidence": 1.0 if text.strip() else 0.0,
+            "page_count": 1,
+            "ocr_page_count": 0,
+            "requires_review": False,
+            "pages": [],
+            "warnings": [],
+        }
 
     elif extension == ".pdf":
-        text = extract_text_from_pdf(file_path)
-        method = "pdf_text_parser"
+        result = extract_text_from_pdf_with_ocr(file_path)
 
     elif extension == ".doc":
         text = extract_text_from_doc(file_path)
-        method = "doc_parser_antiword"
+        result = {
+            "text": text,
+            "method": "doc_parser_antiword",
+            "confidence": 1.0 if text.strip() else 0.0,
+            "page_count": 1,
+            "ocr_page_count": 0,
+            "requires_review": False,
+            "pages": [],
+            "warnings": [],
+        }
+
+    elif extension in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+        result = extract_text_from_image_with_ocr(file_path)
 
     else:
         return {
             "text": "",
             "method": "unsupported",
             "confidence": 0.0,
+            "page_count": 0,
+            "ocr_page_count": 0,
+            "requires_review": True,
+            "pages": [],
+            "warnings": [f"Extension non prise en charge : {extension}"],
         }
 
-    return {
-        "text": text,
-        "method": method,
-        "confidence": 1.0 if text.strip() else 0.0,
-    }
+    return result

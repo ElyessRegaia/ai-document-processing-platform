@@ -86,14 +86,13 @@ export class SidebarComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (this.permissionService.hasAnyData()) {
-      this.buildNav();
-    } else {
-      this.permissionService.loadMyPermissions().subscribe({
-        next: () => this.buildNav(),
-        error: () => this.buildNav()
-      });
-    }
+    // Refresh from the backend on every layout initialization. This prevents
+    // a stale localStorage permission list from hiding a newly deployed menu
+    // item (for example GESTION_EMPLOYES after a database migration).
+    this.permissionService.loadMyPermissions().subscribe({
+      next: () => this.buildNav(),
+      error: () => this.buildNav()
+    });
   }
 
   private buildNav(): void {
