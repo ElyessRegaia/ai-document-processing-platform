@@ -1,97 +1,132 @@
-# AI Document Processing Platform — ADWYA
+# ADWYA HR GED · Document Intelligence Platform
 
-Documentation du graphe métier et de sa synchronisation automatique :
-[GUIDE_GRAPHE_NEO4J.md](GUIDE_GRAPHE_NEO4J.md).
+Plateforme interne de gestion électronique des documents RH combinant une
+application Angular, une API métier Spring Boot et un moteur d’intelligence
+documentaire Python.
 
-Plateforme interne de Document Intelligence RH composée de trois applications :
+> Numériser, comprendre, classer, valider et retrouver les documents RH dans un
+> environnement local, traçable et contrôlé par les droits d’accès.
 
-```text
-Angular :4200
-    → Spring Boot :8082
-        → FastAPI IA :8000
-        → PostgreSQL :5432
+## Vue d’ensemble
+
+```mermaid
+flowchart LR
+    U[Utilisateur RH] --> A[Angular 19<br/>Port 4200]
+    A --> S[Spring Boot<br/>Port 8082]
+    S --> P[(PostgreSQL + pgvector)]
+    S --> F[FastAPI IA<br/>Port 8000]
+    F --> T[Tesseract OCR]
+    F --> E[multilingual-e5-small]
+    F --> N[(Neo4j<br/>Port 7687)]
+    F --> Q[Ollama · Qwen3 4B]
 ```
 
-La V1 analyse les documents DOCX numériques. La recherche sémantique
-persistante utilise multilingual-e5-small et PostgreSQL/pgvector. L’OCR et la
-génération de réponses RAG ne sont pas encore actifs.
+| Composant | Responsabilité |
+|---|---|
+| Angular | Interface RH, import, validation, recherche et assistant |
+| Spring Boot | Authentification JWT, permissions, GED et persistance métier |
+| FastAPI | OCR, classification, extraction, matching, recherche et GraphRAG |
+| PostgreSQL + pgvector | Données métier, texte intégral, chunks et embeddings |
+| Neo4j | Graphe employés → dossiers → documents → types |
+| Ollama / Qwen | Compréhension et synthèse locale des réponses sourcées |
 
-## Prérequis locaux
+## Fonctionnalités
+
+- gestion des utilisateurs, employés et dossiers administratifs ;
+- import DOCX, PDF et images, avec extraction OCR français/anglais ;
+- classification documentaire et extraction dynamique des champs ;
+- rapprochement par matricule, puis par nom et prénom ;
+- validation humaine obligatoire avant classement définitif ;
+- stockage local des fichiers et du texte intégral ;
+- recherche sémantique avec `intfloat/multilingual-e5-small` et pgvector ;
+- graphe de connaissances Neo4j synchronisé depuis PostgreSQL ;
+- assistant GraphRAG hybride avec réponses sourcées et contrôle du périmètre ;
+- clarification conversationnelle lorsque la demande est incomplète ;
+- notifications, journalisation et permissions par rôle ;
+- évaluation reproductible du RAG avec rapport JSON et Markdown.
+
+## Pipeline IA
+
+```text
+Document
+  → lecture numérique ou OCR
+  → nettoyage du texte
+  → classification
+  → extraction des champs
+  → matching employé
+  → validation humaine
+  → stockage + indexation pgvector
+  → projection Neo4j
+  → recherche sémantique / GraphRAG
+```
+
+L’IA formule une proposition ; la décision de classement reste toujours sous le
+contrôle d’un utilisateur RH autorisé.
+
+## Prérequis
 
 - Python 3.11 ;
 - Java 17 ;
-- PostgreSQL avec l'extension pgvector ;
-- Node.js et npm.
+- Node.js et npm ;
+- PostgreSQL avec l’extension pgvector ;
+- Docker Desktop pour Neo4j 5.26 ;
+- Tesseract OCR avec les langues `fra` et `eng` ;
+- Ollama avec `qwen3:4b-instruct` ;
+- modèle local `intfloat/multilingual-e5-small`.
 
-## 1. PostgreSQL et configuration locale
+## Installation
 
-Crée une base PostgreSQL nommée `Adwya`, puis copie le modèle de variables :
+### 1. Configuration locale
 
 ```cmd
 copy scripts\set-local-env.example.cmd scripts\set-local-env.cmd
+copy neo4j\.env.example neo4j\.env
 ```
 
-Modifie uniquement `scripts\set-local-env.cmd`. Ce fichier est ignoré par Git.
-Renseigne au minimum :
+Renseigner les mots de passe et la clé JWT uniquement dans ces fichiers locaux.
+Ils sont ignorés par Git et ne doivent jamais être versionnés.
 
-- `DB_PASSWORD` ;
-- `JWT_SECRET`, avec une valeur aléatoire d’au moins 32 caractères.
+Le référentiel du personnel doit être placé dans :
 
-Pour une base vide, active temporairement le premier compte local :
-
-```cmd
-set "BOOTSTRAP_ADMIN_ENABLED=true"
-set "BOOTSTRAP_ADMIN_EMAIL=adresse-du-compte-local"
-set "BOOTSTRAP_ADMIN_PASSWORD=mot-de-passe-local"
+```text
+storage/referentiels/personnel.xlsx
 ```
 
-Ne place aucun secret réel dans `application.yaml` ou dans Git. Flyway crée le
-schéma, les rôles et la table vectorielle `document_chunks` au premier
-démarrage. Le bootstrap ne recrée pas un compte dont l’adresse existe déjà.
-
-## 2. Dépendances Python
+### 2. Python
 
 ```cmd
 py -3.11 -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m pytest -v
+python scripts\download_embedding_model.py
 ```
 
-Le référentiel doit rester disponible localement dans :
-
-```text
-storage\referentiels\personnel.xlsx
-```
-
-## 3. Dépendances Angular
+### 3. Frontend
 
 ```cmd
 npm install
 npm run build
 ```
 
-## 4. Tests Spring Boot
-
-Vérifie que Java 17 est actif :
+### 4. Base graphique
 
 ```cmd
-java -version
-mvnw.cmd test
+scripts\start-neo4j.cmd
+scripts\initialize-neo4j.cmd
 ```
 
-Les tests utilisent une base H2 en mémoire et n’ont pas besoin du mot de passe
-PostgreSQL local.
+La projection PostgreSQL → Neo4j est ensuite synchronisée automatiquement au
+démarrage et périodiquement.
 
-## 5. Lancement des trois applications
+## Démarrage
 
-Après la configuration initiale :
+Ouvrir Docker Desktop et Ollama, puis lancer :
 
 ```cmd
 scripts\start-all.cmd
 ```
 
-Ou dans trois fenêtres CMD séparées :
+Ou utiliser trois terminaux séparés :
 
 ```cmd
 scripts\start-ai.cmd
@@ -99,23 +134,77 @@ scripts\start-backend.cmd
 scripts\start-frontend.cmd
 ```
 
-Accès locaux :
+| Service | Adresse |
+|---|---|
+| Application | http://localhost:4200 |
+| API Spring Boot | http://localhost:8082 |
+| API FastAPI | http://127.0.0.1:8000 |
+| Documentation FastAPI | http://127.0.0.1:8000/docs |
+| Neo4j Browser | http://localhost:7474 |
 
-- Angular : `http://localhost:4200`
-- Spring Boot : `http://localhost:8082`
-- FastAPI technique : `http://127.0.0.1:8000`
-- documentation FastAPI : `http://127.0.0.1:8000/docs`
+## Tests et évaluation
 
-## Flux d’analyse
+```cmd
+python -m pytest -v
+mvnw.cmd test
+npm run build
+```
 
-1. L’utilisateur connecté ouvre `/upload` dans Angular.
-2. Angular envoie les DOCX à `POST /api/documents/analyze` sur Spring.
-3. Spring vérifie le JWT et les rôles `SUPER_ADMIN` ou `RH`.
-4. Spring transmet les documents à `POST /api/analyze` sur FastAPI.
-5. FastAPI exécute la pipeline et renvoie les résultats.
-6. Angular affiche classification, complétude, matching et champs extraits.
+Évaluation end-to-end du GraphRAG :
 
-Après validation RH, le texte complet est indexé automatiquement dans pgvector.
-La page **Recherche IA** permet aussi de réindexer tous les anciens documents
-approuvés, d'effectuer une recherche en langage naturel et de filtrer par type
-de document ou matricule.
+```cmd
+scripts\evaluate-rag.cmd
+```
+
+Le baseline actuel contient 17 scénarios couvrant le routage, Neo4j, pgvector,
+les connaissances, le dialogue et la sécurité. Les rapports sont écrits dans
+`evaluation/reports/`.
+
+## Structure principale
+
+```text
+ai_pipeline/
+├── classification/       # règles et classifieur
+├── extraction/           # lecture, nettoyage, extracteurs et OCR
+├── matching/             # rapprochement des employés
+├── validation/           # décision et scores de validation
+├── search/               # chunks, embeddings et pgvector
+├── graph/                # projection PostgreSQL → Neo4j
+├── graphrag/             # routage, retrieval et Qwen
+└── evaluation/           # métriques et runner RAG
+
+backend/                   # API FastAPI
+src/app/                   # application Angular
+src/main/java/             # backend Spring Boot
+src/main/resources/db/     # migrations Flyway
+neo4j/                     # Docker Compose et schéma Neo4j
+scripts/                   # démarrage, synchronisation et évaluation
+tests/                     # tests Python
+```
+
+## Sécurité
+
+- aucune clé JWT ni aucun mot de passe ne doit être commité ;
+- Spring Boot applique l’authentification et les permissions ;
+- l’assistant reçoit uniquement les identifiants de dossiers autorisés ;
+- seuls les documents approuvés sont indexés et utilisés comme sources ;
+- les réponses GraphRAG conservent leurs références `[S1]`, `[S2]` ;
+- une validation humaine reste nécessaire pour toute décision documentaire.
+
+## Documentation
+
+- [Guide de démarrage](GUIDE_DEMARRAGE.md)
+- [Architecture et synchronisation Neo4j](GUIDE_GRAPHE_NEO4J.md)
+- [Évaluation du RAG](RAG_EVALUATION.md)
+
+## État de validation
+
+- 85 tests Python réussis ;
+- build Angular validé ;
+- baseline GraphRAG : 17/17 scénarios réussis ;
+- OCR Tesseract, pgvector, Neo4j et Qwen vérifiés en environnement local.
+
+---
+
+Projet de fin d’études orienté Data Science, AI Engineering et Document
+Intelligence appliqués à la GED RH.
